@@ -76,7 +76,7 @@
 |---|---|---|---|
 | §7 | Six contrôles non bloquants (court, moniteur occupé, hors disponibilités, élève en double, effectif, âge), bordure rouge + ⚠, infobulle | L2, L3 | V: `src/domain/conflicts.test.ts` (les six contrôles, chevauchements, semaine datée, aperçu pendant un glisser, cas limites), `grid/view.test.ts` (avertissements) ; E: `planning.spec.ts` « avertit en temps réel dans le panneau… » |
 | §7 | Panneau « Avertissements » avec navigation vers le cours | L3 | E: `planning.spec.ts` « liste les avertissements et navigue vers le cours concerné » |
-| §7 | Calcul des conflits d'une semaine de 150 cours < 10 ms (L2) | L2, L8 | V: `conflicts.test.ts` (performance), `src/domain/volumetry.perf.test.ts` |
+| §7 | Calcul des conflits d'une semaine de 150 cours < 10 ms (L2) | L2, L8 | V: `src/domain/conflicts.perf.test.ts` (performance), `src/domain/volumetry.perf.test.ts` |
 
 ## 8. Gestion des référentiels
 

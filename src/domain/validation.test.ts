@@ -16,6 +16,7 @@ const season = {
   displayStartTime: "08:00",
   displayEndTime: "22:00",
   displayedDays: [6, 1, 2, 3, 4, 5, 1],
+  lessonCourtsMax: "",
 };
 
 const student = {
@@ -34,8 +35,26 @@ describe("validation des fiches", () => {
   it("nettoie et convertit une saison valide", () => {
     expect(validate(seasonSchema, season)).toEqual({
       ok: true,
-      data: { ...season, name: "2026-2027", displayedDays: [1, 2, 3, 4, 5, 6] },
+      data: {
+        ...season,
+        name: "2026-2027",
+        displayedDays: [1, 2, 3, 4, 5, 6],
+        lessonCourtsMax: null,
+      },
     });
+  });
+
+  it("lit les courts réservés aux cours : vide ou de 1 à 99", () => {
+    const courts = (lessonCourtsMax: string) =>
+      validate(seasonSchema, { ...season, lessonCourtsMax });
+    expect(courts(" 2 ")).toMatchObject({ ok: true, data: { lessonCourtsMax: 2 } });
+    expect(courts("99")).toMatchObject({ ok: true, data: { lessonCourtsMax: 99 } });
+    for (const invalid of ["0", "-1", "100", "1,5", "deux"]) {
+      expect(courts(invalid)).toEqual({
+        ok: false,
+        errors: { lessonCourtsMax: "Nombre de courts invalide (de 1 à 99)." },
+      });
+    }
   });
 
   it("refuse une saison incohérente", () => {

@@ -36,6 +36,7 @@ beforeEach(async () => {
       displayStartTime: "08:00",
       displayEndTime: "22:00",
       displayedDays: [1, 2, 3, 4, 5, 6, 7],
+      lessonCourtsMax: null,
     })
   ).season;
 });

@@ -204,6 +204,8 @@ function ArchivedSeasonCard({ season }: { season: Season }) {
           </dd>
           <dt className="text-muted-foreground">Jours affichés</dt>
           <dd>{days}</dd>
+          <dt className="text-muted-foreground">Courts réservés aux cours</dt>
+          <dd>{season.lessonCourtsMax ?? "pas de contrôle"}</dd>
         </dl>
       </CardContent>
     </Card>

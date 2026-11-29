@@ -66,6 +66,8 @@ export const seasonSchema = z
       .array(z.number().int().min(1).max(7))
       .min(1, "Choisissez au moins un jour affiché.")
       .transform((days) => [...new Set(days)].sort((a, b) => a - b)),
+    /** Courts réservés aux cours (§3.1) : vide = pas de contrôle. */
+    lessonCourtsMax: optionalInteger(1, 99, "Nombre de courts invalide (de 1 à 99)."),
   })
   .superRefine((value, ctx) => {
     if (value.startDate > value.endDate) {

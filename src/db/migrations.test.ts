@@ -23,7 +23,11 @@ import {
 const V1_0 = bundledMigrations.filter((m) => m.tag < "0005");
 
 /** Migrations qu'une base v1.0 reçoit à la mise à jour. */
-const SINCE_V1_0 = ["0005_student_phone_optional", "0006_student_availabilities"];
+const SINCE_V1_0 = [
+  "0005_student_phone_optional",
+  "0006_student_availabilities",
+  "0007_season_lesson_courts_max",
+];
 
 let driver: SqlDriver | undefined;
 
@@ -276,7 +280,10 @@ describe("migration 0006 : disponibilités des élèves", () => {
       students: await dump(d, "students"),
       memberships: await dump(d, "group_students"),
     };
-    expect(await migrate(d)).toEqual(["0006_student_availabilities"]);
+    expect(await migrate(d)).toEqual([
+      "0006_student_availabilities",
+      "0007_season_lesson_courts_max",
+    ]);
     expect(await dump(d, "students")).toEqual(before.students);
     expect(await dump(d, "group_students")).toEqual(before.memberships);
     expect(await d.query("SELECT count(*) FROM student_availabilities")).toEqual([[0]]);
@@ -350,5 +357,42 @@ describe("migration 0006 : disponibilités des élèves", () => {
       { sql: "DELETE FROM student_erasures WHERE id = 'r2'" },
     ]);
     expect(await d.query("SELECT id FROM student_availabilities")).toEqual([]);
+  });
+});
+
+describe("migration 0007 : courts réservés aux cours", () => {
+  /** Base v1.2 (migrations 0000 à 0006) remplie, puis mise à jour. */
+  async function v1_2Database(): Promise<SqlDriver> {
+    const d = await v1Database();
+    await migrate(
+      d,
+      bundledMigrations.filter((m) => m.tag < "0007"),
+    );
+    return d;
+  }
+
+  it("ajoute le réglage vide sans toucher aux saisons ni à leur lecture seule", async () => {
+    const d = await v1_2Database();
+    driver = d;
+    const before = await d.query(
+      "SELECT id, name, status, displayed_days FROM seasons ORDER BY id",
+    );
+    expect(await migrate(d)).toEqual(["0007_season_lesson_courts_max"]);
+    expect(
+      await d.query("SELECT id, name, status, displayed_days FROM seasons ORDER BY id"),
+    ).toEqual(before);
+    expect(await d.query("SELECT lesson_courts_max FROM seasons ORDER BY id")).toEqual([
+      [null],
+      [null],
+    ]);
+    await expect(d.run("UPDATE seasons SET lesson_courts_max = 2 WHERE id = 's1'")).rejects.toThrow(
+      /Saison archivée : lecture seule\./,
+    );
+    await d.run("UPDATE seasons SET lesson_courts_max = 2 WHERE id = 's2'");
+    expect(await d.query("SELECT lesson_courts_max FROM seasons WHERE id = 's2'")).toEqual([[2]]);
+    await expect(d.run("UPDATE seasons SET lesson_courts_max = 0 WHERE id = 's2'")).rejects.toThrow(
+      /seasons_lesson_courts_max_check/,
+    );
+    expect(await d.query("PRAGMA integrity_check")).toEqual([["ok"]]);
   });
 });

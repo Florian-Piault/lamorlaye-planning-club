@@ -3,7 +3,7 @@
  * chacun produit un message affiché sur le cours et dans le panneau
  * « Avertissements ».
  *
- * Les sept contrôles :
+ * Les huit contrôles :
  * 1. court déjà occupé sur tout ou partie du créneau ;
  * 2. moniteur ayant déjà un cours sur le créneau ;
  * 3. moniteur hors de ses disponibilités (récurrentes ou datées) ;
@@ -12,7 +12,9 @@
  * 5. effectif du groupe supérieur au maximum ;
  * 6. âge d'un élève hors de la tranche du groupe ;
  * 7. élèves du groupe hors de leurs disponibilités (un seul avertissement par
- *    créneau, qui les liste ; un élève sans plage est disponible partout).
+ *    créneau, qui les liste ; un élève sans plage est disponible partout) ;
+ * 8. plus de courts occupés en même temps que la saison n'en réserve aux cours
+ *    (un avertissement sur chaque cours concerné ; réglage vide = pas de contrôle).
  *
  * Les contrôles portent sur des créneaux (`PlanningSlot`) : cours de la
  * semaine type (`date` nulle) ou occurrences actives d'une semaine datée.
@@ -104,6 +106,8 @@ export interface ConflictReferences {
   memberships: readonly { groupId: string; studentId: string }[];
   /** Date de calcul des âges (en pratique, le début de la saison). */
   referenceDate: string;
+  /** Courts réservés aux cours (réglage de la saison) ; vide = pas de contrôle 8. */
+  lessonCourtsMax?: number | null;
 }
 
 /** Élève tel que le voient les contrôles : âge (6) et disponibilités (7). */
@@ -130,6 +134,7 @@ export interface ConflictIndex {
   students: Map<string, ConflictStudent>;
   /** Messages d'effectif et d'âge, par groupe. */
   groupMessages: Map<string, { overCapacity: string | null; ageRange: string | null }>;
+  lessonCourtsMax: number | null;
 }
 
 export function createConflictIndex(refs: ConflictReferences): ConflictIndex {
@@ -170,6 +175,7 @@ export function createConflictIndex(refs: ConflictReferences): ConflictIndex {
     members,
     students: studentsById,
     groupMessages,
+    lessonCourtsMax: refs.lessonCourtsMax ?? null,
   };
 }
 
@@ -184,7 +190,8 @@ export type ConflictKind =
   | "students_overlap"
   | "over_capacity"
   | "age_range"
-  | "students_unavailable";
+  | "students_unavailable"
+  | "courts_limit";
 
 export interface Conflict {
   kind: ConflictKind;
@@ -277,6 +284,39 @@ function studentsAvailabilityConflict(slot: PlanningSlot, index: ConflictIndex):
   };
 }
 
+/**
+ * 8. Courts réservés dépassés : nombre maximal de courts distincts occupés à un
+ * même instant du créneau (le sien compris), parmi les créneaux qui le
+ * chevauchent. Ce maximum est atteint au début d'un des créneaux.
+ */
+function courtsLimitConflict(
+  slot: PlanningSlot,
+  overlapping: readonly PlanningSlot[],
+  index: ConflictIndex,
+): Conflict | null {
+  const limit = index.lessonCourtsMax;
+  if (limit === null || slot.courtId === null) return null;
+  const others = overlapping.filter((o) => o.courtId !== null);
+  if (new Set(others.map((o) => o.courtId)).add(slot.courtId).size <= limit) return null;
+  let peak = 0;
+  let peakIds: string[] = [];
+  for (const instant of [slot.start, ...others.map((o) => Math.max(o.start, slot.start))]) {
+    const present = others.filter((o) => o.start <= instant && instant < o.end);
+    const courts = new Set(present.map((o) => o.courtId)).add(slot.courtId).size;
+    if (courts > peak) {
+      peak = courts;
+      peakIds = present.map((o) => o.id);
+    }
+  }
+  if (peak <= limit) return null;
+  const reserved = limit === 1 ? "1 réservé" : `${limit} réservés`;
+  return {
+    kind: "courts_limit",
+    message: `${peak} courts occupés en même temps (${reserved} aux cours)`,
+    slotIds: peakIds,
+  };
+}
+
 function groupConflicts(slot: PlanningSlot, index: ConflictIndex): Conflict[] {
   const messages = slot.groupId ? index.groupMessages.get(slot.groupId) : undefined;
   const result: Conflict[] = [];
@@ -291,6 +331,8 @@ function groupConflicts(slot: PlanningSlot, index: ConflictIndex): Conflict[] {
 
 interface SlotState {
   conflicts: Conflict[];
+  /** Créneaux qui chevauchent celui-ci (contrôle 8). */
+  overlapping: PlanningSlot[];
   sharedStudents: Set<string>;
   studentSlotIds: string[];
 }
@@ -302,6 +344,7 @@ function checkPair(
   state: SlotState,
   index: ConflictIndex,
 ): void {
+  state.overlapping.push(other);
   if (slot.courtId !== null && slot.courtId === other.courtId) {
     state.conflicts.push(courtConflict(slot, other, index));
   }
@@ -326,6 +369,8 @@ function checkPair(
 
 function finish(slot: PlanningSlot, state: SlotState, index: ConflictIndex): Conflict[] {
   const conflicts = [...state.conflicts];
+  const courtsLimit = courtsLimitConflict(slot, state.overlapping, index);
+  if (courtsLimit) conflicts.push(courtsLimit);
   const availability = availabilityConflict(slot, index);
   if (availability) conflicts.push(availability);
   if (state.sharedStudents.size > 0) {
@@ -339,6 +384,7 @@ function finish(slot: PlanningSlot, state: SlotState, index: ConflictIndex): Con
 
 const emptyState = (): SlotState => ({
   conflicts: [],
+  overlapping: [],
   sharedStudents: new Set(),
   studentSlotIds: [],
 });

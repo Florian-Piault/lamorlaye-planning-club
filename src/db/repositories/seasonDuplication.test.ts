@@ -39,6 +39,7 @@ const nextInput = {
   displayStartTime: "08:00",
   displayEndTime: "21:00",
   displayedDays: [1, 2, 3, 4, 5, 6],
+  lessonCourtsMax: 2,
 };
 
 beforeEach(async () => {

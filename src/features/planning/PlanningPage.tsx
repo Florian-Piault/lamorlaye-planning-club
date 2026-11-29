@@ -453,8 +453,9 @@ function PlanningWorkspace({ season, refs, store, onReferencesChanged }: Workspa
         students: refs.students,
         memberships: refs.memberships,
         referenceDate: season.startDate,
+        lessonCourtsMax: season.lessonCourtsMax,
       }),
-    [refs, season.startDate],
+    [refs, season.startDate, season.lessonCourtsMax],
   );
   // Seules les séances actives comptent (contrôles, heures) : les annulées sont exclues.
   const slots = useMemo(() => active.map(itemSlot), [active]);

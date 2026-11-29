@@ -23,6 +23,7 @@ const input = (name: string, startDate: string, endDate: string): SeasonInput =>
   displayStartTime: "08:00",
   displayEndTime: "22:00",
   displayedDays: [1, 2, 3, 4, 5, 6],
+  lessonCourtsMax: null,
 });
 
 describe("saisons", () => {
@@ -70,6 +71,7 @@ describe("saisons", () => {
       ...input("Saison 26-27", "2026-09-07", "2027-06-26"),
       displayStartTime: "09:00",
       displayedDays: [1, 2, 3, 4, 5, 6, 7],
+      lessonCourtsMax: null,
     });
     const updated = await getActiveSeason(database.db);
     expect(updated).toMatchObject({
@@ -77,6 +79,7 @@ describe("saisons", () => {
       startDate: "2026-09-07",
       displayStartTime: "09:00",
       displayedDays: [1, 2, 3, 4, 5, 6, 7],
+      lessonCourtsMax: null,
     });
     expect((updated?.updatedAt ?? "") >= season.updatedAt).toBe(true);
   });

@@ -47,6 +47,7 @@ Les termes métier sont ceux du code et du modèle de données ; l'interface aff
 | Cours ponctuel | Cours ponctuel (« cette semaine seulement ») | Cours qui n'existe qu'une semaine (rattrapage, stage, séance d'essai), possible pendant une fermeture. |
 | Version de cours hors vigueur | Pastille « N cours changent plus tard dans la saison » / « N cours ont changé » | Après « Appliquer à partir de cette semaine », version d'un cours qui ne s'applique pas à la date de référence du planning habituel. |
 | Amplitude | Heures affichées ; « Le planning s'affiche à partir de / jusqu'à » | Heures de début et de fin de la grille du planning. |
+| Limite de courts | Courts réservés aux cours | Nombre de courts que la saison réserve aux cours (les autres restent aux adhérents) ; au-delà, un avertissement (§7). Vide : pas de contrôle. |
 | Période de fermeture | Période de fermeture | Plage de dates sans cours réguliers (vacances scolaires, jours fériés). |
 | Étapes du guidage | Pastilles des onglets du club ; « Avant de construire le planning » ; « Étape suivante : … » | Saison, Courts, Moniteurs, Groupes, Élèves, puis premier cours : ordre de saisie d'une première utilisation (§4.5). |
 | Mode d'emploi du planning | Astuce du panneau ; « Tout le mode d'emploi » / « Masquer le mode d'emploi » ; « Les bases », « Pour aller plus vite » | Aide intégrée au planning (§4.5), à la place de l'ancien aide-mémoire. |
@@ -61,6 +62,7 @@ Tous les enregistrements portent un **UUID** comme identifiant ainsi que les cha
 - Nom (ex. « 2026-2027 »), date de début, date de fin.
 - Statut : active / archivée (lecture seule).
 - Amplitude horaire affichée (défaut 8h00 – 22h00), jours affichés (défaut lundi → dimanche, dimanche masquable).
+- **Courts réservés aux cours** (facultatif, entier de 1 à 99 ; vide par défaut = pas de contrôle) : nombre de courts que les cours peuvent occuper en même temps (contrôle §7). Réglé dans la fiche de la saison, recopié à la duplication (§8.1).
 
 ### 3.2 Court
 - Nom (ex. « Court 1 »), type : **couvert** / **extérieur** (informatif), ordre d'affichage, actif oui/non.
@@ -232,6 +234,7 @@ Aucun conflit n'est bloquant : tout est autorisé mais **signalé** (bordure rou
 | Élève inscrit dans deux cours simultanés | « 2 élèves ont un autre cours sur ce créneau » |
 | Effectif du groupe supérieur au maximum | « 9 / 8 élèves » |
 | Âge d'un élève hors tranche du groupe | « 1 élève hors tranche d'âge » |
+| Plus de courts occupés en même temps que les « Courts réservés aux cours » de la saison (§3.1 ; contrôle absent si le réglage est vide). Courts distincts occupés au même instant, le cours compris : deux cours qui se suivent ne comptent pas ensemble, deux cours sur un même court comptent pour un court, séance annulée ignorée. Un avertissement sur chaque cours concerné | « 3 courts occupés en même temps (2 réservés aux cours) » |
 | Élèves du groupe hors de leurs disponibilités (§3.5 ; un seul avertissement par cours, élèves sans plage jamais comptés ; cours du planning habituel et séances actives d'une semaine précise, modifiées et cours ponctuels compris, d'après leur jour de semaine ; séance annulée ignorée) | « 2 élèves hors disponibilités : Léa Martin, Tom Petit » (noms triés par nom puis prénom, partout où le message s'affiche : fiche du cours au survol, panneau « Avertissements », panneau du cours, infobulle du glisser, description accessible du cours) |
 | Groupe hors tranche coché dans la fiche élève (ou date qui met hors tranche un groupe coché) | « Léa aura 11 ans, Galaxie vert est pour les 6–8 ans » |
 | Élève déjà inscrit dans la saison (même nom + prénom sans casse ni accents ; dates comparées si les deux sont connues) | « Un élève Martin Léa (né(e) le 03/05/2015, Galaxie vert) existe déjà » + « Ouvrir sa fiche » |
@@ -276,7 +279,7 @@ Les onglets Saison, Courts, Moniteurs, Groupes et Élèves portent la pastille d
 
 ### 8.1 Saisons
 
-- Création d'une saison vierge ou **par duplication** de la précédente : copie des courts, moniteurs (avec disponibilités récurrentes), groupes, élèves (avec leurs disponibilités) et semaine type ; **les exceptions, indisponibilités datées et fermetures ne sont pas copiées**.
+- Création d'une saison vierge ou **par duplication** de la précédente (la fiche proposée reprend l'amplitude, les jours affichés et les courts réservés aux cours) : copie des courts, moniteurs (avec disponibilités récurrentes), groupes, élèves (avec leurs disponibilités) et semaine type ; **les exceptions, indisponibilités datées et fermetures ne sont pas copiées**.
 - Les saisons passées restent consultables en **lecture seule**.
 
 ## 9. Import / export

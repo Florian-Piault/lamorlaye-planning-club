@@ -30,6 +30,7 @@ export function defaultSeasonValues(today: Date = new Date()): SeasonFormValues 
     displayStartTime: "08:00",
     displayEndTime: "22:00",
     displayedDays: [1, 2, 3, 4, 5, 6, 7],
+    lessonCourtsMax: "",
   };
 }
 
@@ -41,6 +42,7 @@ export function seasonValues(season: Season): SeasonFormValues {
     displayStartTime: season.displayStartTime,
     displayEndTime: season.displayEndTime,
     displayedDays: season.displayedDays,
+    lessonCourtsMax: season.lessonCourtsMax?.toString() ?? "",
   };
 }
 
@@ -52,8 +54,9 @@ interface SeasonFormProps {
 }
 
 /**
- * Fiche saison : nom, dates, amplitude horaire et jours affichés (§3.1). La
- * confirmation de l'enregistrement est un toast, émis par l'écran appelant.
+ * Fiche saison : nom, dates, amplitude horaire, jours affichés et courts
+ * réservés aux cours (§3.1). La confirmation de l'enregistrement est un
+ * toast, émis par l'écran appelant.
  */
 export function SeasonForm({ initialValues, submitLabel, onSubmit, onCancel }: SeasonFormProps) {
   const [values, setValues] = useState(initialValues);
@@ -148,6 +151,21 @@ export function SeasonForm({ initialValues, submitLabel, onSubmit, onCancel }: S
                 </option>
               ))}
             </Select>
+          )}
+        </Field>
+        <Field
+          label="Courts réservés aux cours"
+          error={errors.lessonCourtsMax}
+          hint="Au-delà, le planning vous avertit. Vide : pas de contrôle."
+        >
+          {(props) => (
+            <Input
+              {...props}
+              inputMode="numeric"
+              className="w-24"
+              value={values.lessonCourtsMax}
+              onChange={(e) => set("lessonCourtsMax", e.target.value)}
+            />
           )}
         </Field>
       </div>

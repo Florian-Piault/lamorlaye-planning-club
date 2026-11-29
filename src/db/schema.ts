@@ -84,6 +84,12 @@ export const seasons = sqliteTable(
       .$type<number[]>()
       .notNull()
       .default(sql`'[1,2,3,4,5,6,7]'`),
+    /**
+     * Courts réservés aux cours : au-delà, un avertissement (§7). Vide = pas de
+     * contrôle. Contrôle « 1 ou plus » posé sur la colonne par la migration 0007
+     * (un contrôle de table ferait recréer `seasons` par drizzle-kit).
+     */
+    lessonCourtsMax: integer(),
     ...timestamps,
   },
   (t) => [
