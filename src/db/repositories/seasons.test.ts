@@ -94,8 +94,16 @@ describe("niveaux", () => {
     await database.driver.close();
   });
 
-  it("sont pré-remplis avec les niveaux Galaxie et adultes", async () => {
+  it("sont pré-remplis avec les 5 niveaux du club", async () => {
     const levels = await listLevels(database.db);
+    expect(levels.map((l) => l.label)).toEqual([
+      "Baby tennis",
+      "Mini tennis",
+      "Initiation",
+      "Perfectionnement",
+      "Entraînement",
+    ]);
+    // La migration et la liste du domaine restent identiques.
     expect(levels.map((l) => l.label)).toEqual(DEFAULT_LEVELS);
     expect(levels.every((l) => l.active)).toBe(true);
   });
@@ -108,7 +116,7 @@ describe("niveaux", () => {
     await reorderLevels(database.db, [id, ...levels.filter((l) => l.id !== id).map((l) => l.id)]);
     levels = await listLevels(database.db);
     expect(levels[0]?.label).toBe("Loisir");
-    expect(levels[1]?.label).toBe("Galaxie blanc");
+    expect(levels[1]?.label).toBe("Baby tennis");
   });
 });
 

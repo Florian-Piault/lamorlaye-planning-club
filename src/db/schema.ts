@@ -215,13 +215,14 @@ export const groups = sqliteTable(
     levelId: text().references(() => levels.id, { onDelete: "set null" }),
     minAge: integer(),
     maxAge: integer(),
-    maxSize: integer().notNull(),
+    /** Effectif maximum, facultatif : nul = pas de limite (ni alerte, ni ratio). */
+    maxSize: integer(),
     active: flag().notNull().default(true),
     ...timestamps,
   },
   (t) => [
     index("groups_season_idx").on(t.seasonId),
-    check("groups_max_size_check", sql`${t.maxSize} > 0`),
+    check("groups_max_size_check", sql`${t.maxSize} is null or ${t.maxSize} > 0`),
     check(
       "groups_age_range_check",
       sql`${t.minAge} is null or ${t.maxAge} is null or ${t.minAge} <= ${t.maxAge}`,

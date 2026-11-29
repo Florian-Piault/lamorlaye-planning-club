@@ -267,7 +267,7 @@ describe("référentiels de la saison", () => {
   describe("groupes et élèves", () => {
     it("compose un groupe et calcule son effectif", async () => {
       const levels = await listLevels(db);
-      const vert = levels.find((l) => l.label === "Galaxie vert");
+      const vert = levels.find((l) => l.label === "Mini tennis");
       const groupId = await createGroup(db, seasonId, {
         ...group("Galaxie vert 1"),
         levelId: vert?.id ?? null,
@@ -285,7 +285,7 @@ describe("référentiels de la saison", () => {
         (await listGroups(db, seasonId)).map((g) => [g.name, g.levelLabel, g.memberCount]),
       ).toEqual([
         ["Adultes", null, 0],
-        ["Galaxie vert 1", "Galaxie vert", 2],
+        ["Galaxie vert 1", "Mini tennis", 2],
       ]);
 
       await removeGroupMember(db, groupId, tom);

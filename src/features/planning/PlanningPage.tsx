@@ -27,6 +27,7 @@ import type { Season } from "@/db/schema";
 import type { Command, PlanningState } from "@/domain/commands";
 import { createConflictIndex } from "@/domain/conflicts";
 import { todayInParis } from "@/domain/dates";
+import { describeGroupSize } from "@/domain/groups";
 import { canRedo, canUndo, redoLabel, undoLabel } from "@/domain/history";
 import { unavailableIntervals } from "@/domain/instructorAvailability";
 import { weekOccurrences } from "@/domain/occurrences";
@@ -501,7 +502,7 @@ function PlanningWorkspace({ season, refs, store, onReferencesChanged }: Workspa
       const instructor = item.instructorId ? instructorsById.get(item.instructorId) : undefined;
       const court = item.courtId ? courtsById.get(item.courtId) : undefined;
       const timeLabel = `${clockLabel(item.start)}–${clockLabel(item.start + item.durationMinutes)}`;
-      const size = group ? `${group.memberCount}/${group.maxSize}` : "";
+      const size = group ? describeGroupSize(group.memberCount, group.maxSize) : "";
       const groupName =
         group?.name ?? (item.kind === "one_off" ? "Cours ponctuel" : "Groupe inconnu");
       const courtName = court
@@ -537,7 +538,8 @@ function PlanningWorkspace({ season, refs, store, onReferencesChanged }: Workspa
               `${day} ${timeLabel}`,
               courtName,
               `Moniteur : ${instructorName(item.instructorId)}`,
-              size && `${size} élèves`,
+              // « 3/8 élèves », ou « 3 élèves » sans maximum.
+              size && (group?.maxSize == null ? size : `${size} élèves`),
               ...status,
               item.note,
             ].filter((line): line is string => Boolean(line)),
@@ -701,7 +703,7 @@ function PlanningWorkspace({ season, refs, store, onReferencesChanged }: Workspa
       return {
         color: instructor?.color ?? NEUTRAL_COLOR,
         groupName: group?.name ?? (mode.kind === "dated" ? "Cours ponctuel" : "Nouveau cours"),
-        detail: `${instructor?.initials ?? "?"}${group ? ` · ${group.memberCount}/${group.maxSize}` : ""}`,
+        detail: `${instructor?.initials ?? "?"}${group ? ` · ${describeGroupSize(group.memberCount, group.maxSize)}` : ""}`,
       };
     },
     [groupsById, instructorsById, mode.kind],

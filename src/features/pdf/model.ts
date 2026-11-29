@@ -11,6 +11,7 @@
  */
 import type { Court, Lesson } from "@/db/schema";
 import type { PlanningState } from "@/domain/commands";
+import { describeGroupSize } from "@/domain/groups";
 import { hoursLabel } from "@/domain/hoursReport";
 import { type ClosureRecord, closureOn, weekOccurrences } from "@/domain/occurrences";
 import {
@@ -66,7 +67,8 @@ export interface OutputGroup {
   levelLabel: string | null;
   minAge: number | null;
   maxAge: number | null;
-  maxSize: number;
+  /** Effectif maximum ; nul = sans limite. */
+  maxSize: number | null;
   memberCount: number;
   active: boolean;
 }
@@ -372,7 +374,7 @@ export function buildWeekSheet(ctx: WeekContext): WeekSheet {
       initials: instructor?.initials ?? "?",
       groupName: group?.name ?? (item.kind === "one_off" ? "Cours ponctuel" : "Groupe inconnu"),
       time: timeRange(item.start, item.durationMinutes),
-      size: group ? `${group.memberCount}/${group.maxSize}` : "",
+      size: group ? describeGroupSize(group.memberCount, group.maxSize) : "",
       color,
       background: item.cancelled ? "#FFFFFF" : tint(color),
       cancelled: item.cancelled,
@@ -502,7 +504,7 @@ export function buildInstructorSheets(
           duration: formatDuration(item.durationMinutes),
           court: court?.name ?? "—",
           group: group?.name ?? (item.kind === "one_off" ? "Cours ponctuel" : "—"),
-          size: group ? `${group.memberCount}/${group.maxSize}` : "",
+          size: group ? describeGroupSize(group.memberCount, group.maxSize) : "",
           remarks: [...remarks, ...(item.note ? [item.note] : [])].join(" · "),
           struck: item.cancelled || replacedAway,
         };
@@ -598,7 +600,9 @@ export function buildAttendanceSheets(input: {
     const details = [
       group.levelLabel && `Niveau : ${group.levelLabel}`,
       ageRange(group),
-      `${members.length} élève${members.length > 1 ? "s" : ""} / ${group.maxSize} places`,
+      group.maxSize === null
+        ? describeGroupSize(members.length, null)
+        : `${members.length} élève${members.length > 1 ? "s" : ""} / ${group.maxSize} places`,
       `Saison ${input.season.name}`,
     ]
       .filter(Boolean)
@@ -616,7 +620,8 @@ export function buildAttendanceSheets(input: {
         birthDate: formatDate(s.birthDate),
         guardian: [s.guardianName, s.guardianPhone].filter(Boolean).join(" — "),
       })),
-      blankRows: Math.max(2, group.maxSize - members.length),
+      // Sans maximum, 2 lignes vierges pour les élèves ajoutés en cours d'année.
+      blankRows: Math.max(2, (group.maxSize ?? 0) - members.length),
       columns: ATTENDANCE_COLUMNS,
     };
   });

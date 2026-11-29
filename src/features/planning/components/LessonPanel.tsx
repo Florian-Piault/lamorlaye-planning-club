@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Label, Select } from "@/components/ui/input";
 import type { Court, Level } from "@/db/schema";
+import { describeGroupSize } from "@/domain/groups";
 import type { BusySlot } from "@/domain/instructorAvailability";
 import { formatDuration, minutesToTime, weekdayLabel } from "@/domain/time";
 import type { GroupInput } from "@/domain/validation";
@@ -29,7 +30,7 @@ export interface PanelGroup {
   id: string;
   name: string;
   memberCount: number;
-  maxSize: number;
+  maxSize: number | null;
   active: boolean;
 }
 
@@ -263,7 +264,7 @@ export function LessonPanel({
                 <option value="">{groupOptional ? "— aucun groupe —" : "— choisir —"}</option>
                 {groupOptions.map((g) => (
                   <option key={g.id} value={g.id}>
-                    {g.name} ({g.memberCount}/{g.maxSize})
+                    {g.name} ({describeGroupSize(g.memberCount, g.maxSize)})
                   </option>
                 ))}
               </Select>

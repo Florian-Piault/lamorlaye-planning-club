@@ -27,6 +27,7 @@ const SINCE_V1_0 = [
   "0005_student_phone_optional",
   "0006_student_availabilities",
   "0007_season_lesson_courts_max",
+  "0008_club_levels_optional_max_size",
 ];
 
 let driver: SqlDriver | undefined;
@@ -36,8 +37,11 @@ afterEach(async () => {
   driver = undefined;
 });
 
-/** Données d'un club en v1.0 : deux saisons (2025-2026 archivée, 2026-2027 active). */
-function v1Data(level: string): SqlStatement[] {
+/**
+ * Données d'un club en v1.0 : deux saisons (2025-2026 archivée, 2026-2027 active).
+ * `archived` s'ajoute à la saison passée avant son archivage.
+ */
+function v1Data(level: string, archived: SqlStatement[] = []): SqlStatement[] {
   const season = (id: string, name: string, start: string, end: string): SqlStatement => ({
     sql: `INSERT INTO seasons (id, name, start_date, end_date, status, displayed_days)
           VALUES (?, ?, ?, ?, 'active', '[1,2,3,4,5,6]')`,
@@ -65,6 +69,7 @@ function v1Data(level: string): SqlStatement[] {
       params: [level],
     },
     member("m1", "g1", "e1"),
+    ...archived,
     { sql: "UPDATE seasons SET status = 'archived' WHERE id = 's1'" },
     // Saison active.
     season("s2", "2026-2027", "2026-09-01", "2027-06-30"),
@@ -84,13 +89,13 @@ function v1Data(level: string): SqlStatement[] {
 }
 
 /** Base v1.0 remplie, ouverte par le pilote de l'application. */
-async function v1Database(): Promise<SqlDriver> {
+async function v1Database(archived: SqlStatement[] = []): Promise<SqlDriver> {
   const sqlDriver = await openSqlJsDriver();
   await migrate(sqlDriver, V1_0);
   const [[level]] = (await sqlDriver.query("SELECT id FROM levels ORDER BY sort_order")) as [
     [string],
   ];
-  await sqlDriver.batch(v1Data(level));
+  await sqlDriver.batch(v1Data(level, archived));
   return sqlDriver;
 }
 
@@ -283,6 +288,7 @@ describe("migration 0006 : disponibilités des élèves", () => {
     expect(await migrate(d)).toEqual([
       "0006_student_availabilities",
       "0007_season_lesson_courts_max",
+      "0008_club_levels_optional_max_size",
     ]);
     expect(await dump(d, "students")).toEqual(before.students);
     expect(await dump(d, "group_students")).toEqual(before.memberships);
@@ -377,7 +383,10 @@ describe("migration 0007 : courts réservés aux cours", () => {
     const before = await d.query(
       "SELECT id, name, status, displayed_days FROM seasons ORDER BY id",
     );
-    expect(await migrate(d)).toEqual(["0007_season_lesson_courts_max"]);
+    expect(await migrate(d)).toEqual([
+      "0007_season_lesson_courts_max",
+      "0008_club_levels_optional_max_size",
+    ]);
     expect(
       await d.query("SELECT id, name, status, displayed_days FROM seasons ORDER BY id"),
     ).toEqual(before);
@@ -394,5 +403,242 @@ describe("migration 0007 : courts réservés aux cours", () => {
       /seasons_lesson_courts_max_check/,
     );
     expect(await d.query("PRAGMA integrity_check")).toEqual([["ok"]]);
+  });
+});
+
+describe("migration 0008 : niveaux du club et effectif maximum facultatif", () => {
+  const CLUB_LEVELS = [
+    "Baby tennis",
+    "Mini tennis",
+    "Initiation",
+    "Perfectionnement",
+    "Entraînement",
+  ];
+  const TAG = "0008_club_levels_optional_max_size";
+  const before0008 = bundledMigrations.filter((m) => m.tag < "0008");
+
+  /**
+   * Base v1.2 (migrations antérieures à 0008) remplie : en plus des données
+   * v1.0 (« Galaxie blanc » sur les groupes et élèves des deux saisons), un
+   * court, un moniteur, deux cours (dont l'un désigne l'autre comme version
+   * précédente), une annulation et un cours ponctuel ; « Galaxie vert » sur un
+   * seul élève ; « Compétition » sur un seul groupe, de la saison archivée ; un
+   * niveau ajouté par le club et un ancien niveau par défaut renommé.
+   */
+  async function v1_2Database(): Promise<SqlDriver> {
+    const d = await v1Database([
+      {
+        sql: `INSERT INTO groups (id, season_id, name, level_id, max_size)
+              SELECT 'g0', 's1', 'Compétition', id, 6 FROM levels WHERE label = 'Compétition'`,
+      },
+    ]);
+    await migrate(d, before0008);
+    const level = async (label: string) =>
+      String((await d.query("SELECT id FROM levels WHERE label = ?", [label]))[0]?.[0]);
+    const galaxieVert = await level("Galaxie vert");
+    const confirme = await level("Confirmé");
+    await d.batch([
+      { sql: "INSERT INTO levels (id, label, sort_order) VALUES ('loisir', 'Loisir', 10)" },
+      { sql: "UPDATE levels SET label = 'Ados' WHERE id = ?", params: [confirme] },
+      {
+        sql: `INSERT INTO students (id, season_id, last_name, first_name, phone, level_id)
+              VALUES ('e5', 's2', 'Petit', 'Zoé', '0600000000', ?)`,
+        params: [galaxieVert],
+      },
+      { sql: "INSERT INTO courts (id, season_id, name) VALUES ('c1', 's2', 'Court 1')" },
+      {
+        sql: `INSERT INTO instructors (id, season_id, last_name, first_name, color, initials)
+              VALUES ('i1', 's2', 'Martin', 'Julie', '#2563EB', 'JM')`,
+      },
+      {
+        // La version précédente est insérée après le cours qui la désigne.
+        sql: `INSERT INTO lessons (id, season_id, weekday, start_time, duration_minutes, court_id,
+                group_id, instructor_id, effective_from, effective_to, previous_lesson_id, note,
+                created_at, updated_at)
+              VALUES ('l2', 's2', 3, '15:00', 90, 'c1', 'g2', 'i1', '2027-01-01', NULL, 'l1',
+                      'Nouvel horaire', '2026-12-01T10:00:00.000Z', '2026-12-01T10:00:00.000Z'),
+                     ('l1', 's2', 3, '14:00', 60, 'c1', 'g2', 'i1', '2026-09-01', '2026-12-31',
+                      NULL, NULL, '2026-09-02T10:00:00.000Z', '2026-09-02T10:00:00.000Z')`,
+      },
+      {
+        sql: `INSERT INTO lesson_exceptions (id, season_id, kind, lesson_id, occurrence_date, date,
+                start_time, duration_minutes, court_id, instructor_id, group_id,
+                cancellation_reason, created_at, updated_at)
+              VALUES ('x1', 's2', 'cancellation', 'l1', '2026-09-09', NULL, NULL, NULL, NULL, NULL,
+                      NULL, 'rain', '2026-09-09T10:00:00.000Z', '2026-09-09T10:00:00.000Z'),
+                     ('x2', 's2', 'one_off', NULL, NULL, '2026-10-17', '10:00', 60, 'c1', 'i1',
+                      'g2', NULL, '2026-10-01T10:00:00.000Z', '2026-10-01T10:00:00.000Z')`,
+      },
+    ]);
+    return d;
+  }
+
+  const TABLES = ["groups", "group_students", "lessons", "lesson_exceptions", "students"];
+
+  it("conserve groupes, composition, cours et exceptions", async () => {
+    const d = await v1_2Database();
+    driver = d;
+    const before = new Map<string, unknown>();
+    for (const table of TABLES) before.set(table, await dump(d, table));
+    expect(await d.query("SELECT count(*) FROM lessons")).toEqual([[2]]);
+    expect(await d.query("SELECT count(*) FROM lesson_exceptions")).toEqual([[2]]);
+    expect(await d.query("SELECT count(*) FROM group_students")).toEqual([[3]]);
+    const schemaOf = (type: string) =>
+      d.query(
+        `SELECT name, tbl_name, sql FROM sqlite_master
+         WHERE type = '${type}' AND name NOT LIKE 'sqlite_%' ORDER BY name`,
+      );
+    const triggersBefore = await schemaOf("trigger");
+    const indexesBefore = await schemaOf("index");
+
+    expect(await migrate(d)).toEqual([TAG]);
+
+    for (const table of TABLES) expect(await dump(d, table)).toEqual(before.get(table));
+    expect(await d.query("PRAGMA foreign_key_check")).toEqual([]);
+    expect(await d.query("PRAGMA integrity_check")).toEqual([["ok"]]);
+    // Déclencheurs et index recréés à l'identique, rattachés aux tables définitives.
+    expect(await schemaOf("trigger")).toEqual(triggersBefore);
+    expect(await schemaOf("index")).toEqual(indexesBefore);
+    expect(await d.query("SELECT name FROM sqlite_master WHERE name LIKE '%new%'")).toEqual([]);
+    const references = async (table: string) =>
+      (await d.query(`PRAGMA foreign_key_list(${table})`))
+        .map((row) => `${row[3]}→${row[2]} ${row[6]}`)
+        .sort();
+    expect(await references("group_students")).toEqual([
+      "group_id→groups CASCADE",
+      "student_id→students CASCADE",
+    ]);
+    expect(await references("lessons")).toEqual([
+      "court_id→courts RESTRICT",
+      "group_id→groups RESTRICT",
+      "instructor_id→instructors RESTRICT",
+      "previous_lesson_id→lessons SET NULL",
+      "season_id→seasons CASCADE",
+    ]);
+    expect(await references("lesson_exceptions")).toEqual([
+      "court_id→courts RESTRICT",
+      "group_id→groups RESTRICT",
+      "instructor_id→instructors RESTRICT",
+      "lesson_id→lessons CASCADE",
+      "season_id→seasons CASCADE",
+    ]);
+  });
+
+  it("rend l'effectif maximum facultatif, avec les mêmes contrôles", async () => {
+    const d = await v1_2Database();
+    driver = d;
+    await migrate(d);
+
+    const maxSize = (await d.query("PRAGMA table_info(groups)")).find(([, n]) => n === "max_size");
+    expect(maxSize?.[3]).toBe(0);
+    await d.run("INSERT INTO groups (id, season_id, name) VALUES ('g3', 's2', 'Libre')");
+    expect(await d.query("SELECT max_size FROM groups WHERE id = 'g3'")).toEqual([[null]]);
+    await expect(
+      d.run("INSERT INTO groups (id, season_id, name, max_size) VALUES ('g4', 's2', 'Vide', 0)"),
+    ).rejects.toThrow(/groups_max_size_check/);
+    await expect(
+      d.run(
+        "INSERT INTO groups (id, season_id, name, min_age, max_age) VALUES ('g5', 's2', 'Âges', 10, 8)",
+      ),
+    ).rejects.toThrow(/groups_age_range_check/);
+
+    // Un groupe qui a des cours ne se supprime pas ; supprimer un cours emporte ses exceptions
+    // et détache la version suivante.
+    await expect(d.run("DELETE FROM groups WHERE id = 'g2'")).rejects.toThrow(/FOREIGN KEY/);
+    await d.run("DELETE FROM lesson_exceptions WHERE id = 'x2'");
+    await d.run("DELETE FROM lessons WHERE id = 'l1'");
+    expect(await d.query("SELECT id FROM lesson_exceptions")).toEqual([]);
+    expect(await d.query("SELECT previous_lesson_id FROM lessons WHERE id = 'l2'")).toEqual([
+      [null],
+    ]);
+    await d.run("DELETE FROM lessons WHERE id = 'l2'");
+    // Sans cours, la suppression du groupe emporte sa composition.
+    await d.run("DELETE FROM groups WHERE id = 'g2'");
+    expect(await d.query("SELECT id FROM group_students WHERE group_id = 'g2'")).toEqual([]);
+  });
+
+  it("garde la lecture seule des saisons archivées", async () => {
+    const d = await v1_2Database();
+    driver = d;
+    await migrate(d);
+    const readOnly = /Saison archivée : lecture seule\./;
+    // Saison 2025-2026, archivée avant la migration.
+    await expect(d.run("UPDATE groups SET max_size = NULL WHERE id = 'g1'")).rejects.toThrow(
+      readOnly,
+    );
+    await expect(d.run("DELETE FROM group_students WHERE id = 'm1'")).rejects.toThrow(readOnly);
+    await expect(
+      d.run("INSERT INTO groups (id, season_id, name) VALUES ('g6', 's1', 'Archivé')"),
+    ).rejects.toThrow(readOnly);
+    await expect(d.run("DELETE FROM levels WHERE label = 'Galaxie blanc'")).rejects.toThrow(
+      readOnly,
+    );
+    // Saison 2026-2027, archivée après : cours et exceptions protégés.
+    await d.run("UPDATE seasons SET status = 'archived' WHERE id = 's2'");
+    await expect(d.run("UPDATE lessons SET note = 'x' WHERE id = 'l1'")).rejects.toThrow(readOnly);
+    await expect(d.run("DELETE FROM lessons WHERE id = 'l2'")).rejects.toThrow(readOnly);
+    await expect(d.run("UPDATE lesson_exceptions SET note = 'x' WHERE id = 'x1'")).rejects.toThrow(
+      readOnly,
+    );
+    await expect(d.run("DELETE FROM lesson_exceptions WHERE id = 'x2'")).rejects.toThrow(readOnly);
+    await expect(d.run("DELETE FROM group_students WHERE id = 'm2'")).rejects.toThrow(readOnly);
+  });
+
+  it("met en tête les niveaux du club, désactive les anciens utilisés et supprime les autres", async () => {
+    const d = await v1_2Database();
+    driver = d;
+    await migrate(d);
+
+    const rows = await d.query("SELECT label, active FROM levels ORDER BY sort_order, label");
+    expect(rows.slice(0, 5)).toEqual(CLUB_LEVELS.map((label) => [label, 1]));
+    expect(rows.slice(5)).toEqual([
+      // Utilisés (groupes et élèves des deux saisons ; un élève seul ; un groupe
+      // seul, d'une saison archivée) : désactivés.
+      ["Galaxie blanc", 0],
+      ["Galaxie vert", 0],
+      // Renommé par le club : devenu le sien, inchangé.
+      ["Ados", 1],
+      ["Compétition", 0],
+      // Ajouté par le club : inchangé.
+      ["Loisir", 1],
+    ]);
+    // Élèves et groupes gardent leur niveau.
+    expect(
+      await d.query(
+        `SELECT x.id, l.label FROM (SELECT id, level_id FROM students UNION ALL
+           SELECT id, level_id FROM groups) x JOIN levels l ON l.id = x.level_id ORDER BY x.id`,
+      ),
+    ).toEqual([
+      ["e1", "Galaxie blanc"],
+      ["e2", "Galaxie blanc"],
+      ["e5", "Galaxie vert"],
+      ["g0", "Compétition"],
+      ["g1", "Galaxie blanc"],
+      ["g2", "Galaxie blanc"],
+    ]);
+  });
+
+  it("ne garde que les 5 niveaux du club sur une base neuve", async () => {
+    const d = await openSqlJsDriver();
+    driver = d;
+    await migrate(d);
+    expect(await d.query("SELECT label, active FROM levels ORDER BY sort_order")).toEqual(
+      CLUB_LEVELS.map((label) => [label, 1]),
+    );
+  });
+
+  it("n'ajoute pas en double un niveau du club déjà créé", async () => {
+    const d = await openSqlJsDriver();
+    driver = d;
+    await migrate(d, before0008);
+    await d.run("INSERT INTO levels (id, label, sort_order) VALUES ('own', 'initiation', 10)");
+    await migrate(d);
+    expect(await d.query("SELECT id, label FROM levels ORDER BY sort_order")).toEqual([
+      ["12035849-36d7-43b0-b989-b414c8751232", "Baby tennis"],
+      ["0f805dfd-ab65-4c10-a401-3b461bcfb7a4", "Mini tennis"],
+      ["ced8caa9-9398-40bc-8a9d-9853ab7165d6", "Perfectionnement"],
+      ["e3d70fa6-39a5-4790-9398-b76b61b5c84f", "Entraînement"],
+      ["own", "initiation"],
+    ]);
   });
 });

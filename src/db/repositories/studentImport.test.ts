@@ -116,7 +116,7 @@ describe("import d'élèves en base", () => {
   it("importe, annule puis rétablit un import en une seule commande", async () => {
     const vert = await group("Galaxie vert 1");
     const adultes = await group("Adultes 1");
-    const [debutant] = await db.select().from(levels).where(eq(levels.label, "Débutant"));
+    const [debutant] = await db.select().from(levels).where(eq(levels.label, "Initiation"));
     // Élève déjà enregistré, inscrit dans « Galaxie vert 1 ».
     const existingId = crypto.randomUUID();
     await db.insert(students).values({
@@ -131,7 +131,7 @@ describe("import d'élèves en base", () => {
 
     const csv = [
       "Nom;Prénom;Téléphone;Date de naissance;Niveau;Groupe",
-      "MARTIN;lea;07 00 00 00 00;05/01/2015;Débutant;Galaxie vert 1, Adultes 1",
+      "MARTIN;lea;07 00 00 00 00;05/01/2015;Initiation;Galaxie vert 1, Adultes 1",
       "Éluard;Zoé;611223344;12/03/2017;;Galaxie vert 1",
       "Durand;Tom;;01/10/2016;;",
       "Cœur;Noé;0622334455;31/02/2016;;",

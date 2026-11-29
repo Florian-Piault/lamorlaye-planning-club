@@ -38,7 +38,8 @@ export interface SeedInstructor {
 
 export interface SeedGroup {
   name: string;
-  maxSize: number;
+  /** Effectif maximum (facultatif : sans limite s'il est absent). */
+  maxSize?: number;
   /** Tranche d'âge (facultative). */
   minAge?: number;
   maxAge?: number;
@@ -259,6 +260,11 @@ export async function seedPlanning(spec: SeedPlanning): Promise<void> {
       l.id,
     ]),
   );
+  const levelIdOf = (label: string) => {
+    const levelId = levelIds.get(label);
+    if (!levelId) throw new Error(`Niveau inconnu : ${label}`);
+    return levelId;
+  };
   for (const group of spec.groups) {
     const groupId = crypto.randomUUID();
     ids.set(`group:${group.name}`, groupId);
@@ -266,10 +272,10 @@ export async function seedPlanning(spec: SeedPlanning): Promise<void> {
       id: groupId,
       seasonId: season.id,
       name: group.name,
-      maxSize: group.maxSize,
+      maxSize: group.maxSize ?? null,
       minAge: group.minAge ?? null,
       maxAge: group.maxAge ?? null,
-      levelId: group.level ? (levelIds.get(group.level) ?? null) : null,
+      levelId: group.level ? levelIdOf(group.level) : null,
     });
     for (const firstName of group.students) {
       if (!ids.has(`student:${firstName}`)) {

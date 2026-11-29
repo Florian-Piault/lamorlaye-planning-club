@@ -120,14 +120,8 @@ export const groupSchema = z
     levelId: optionalId,
     minAge: optionalInteger(0, 99, "Âge invalide."),
     maxAge: optionalInteger(0, 99, "Âge invalide."),
-    maxSize: z
-      .string()
-      .trim()
-      .refine(
-        (v) => /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 99,
-        "Nombre d'élèves invalide.",
-      )
-      .transform(Number),
+    /** Facultatif : vide = pas de limite. */
+    maxSize: optionalInteger(1, 99, "Nombre d'élèves invalide."),
     active: z.boolean(),
   })
   .superRefine((value, ctx) => {

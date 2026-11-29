@@ -15,7 +15,8 @@ export function isMinor(birthDate: string | null | undefined, referenceDate: str
 }
 
 export interface GroupLimits {
-  maxSize: number;
+  /** Effectif maximum ; nul = pas de limite. */
+  maxSize: number | null;
   minAge: number | null;
   maxAge: number | null;
 }
@@ -46,7 +47,8 @@ export function isInAgeRange(
 }
 
 /**
- * Alertes d'un groupe : effectif supérieur au maximum (« 9 / 8 élèves ») et
+ * Alertes d'un groupe : effectif supérieur au maximum (« 9 / 8 élèves »,
+ * jamais sans maximum) et
  * élèves hors tranche d'âge (« 1 élève hors tranche d'âge »). L'âge est
  * calculé à la date de référence (en pratique, le début de la saison).
  */
@@ -56,7 +58,7 @@ export function groupAlerts(
   referenceDate: string,
 ): GroupAlerts {
   const size = members.length;
-  const overCapacity = size > limits.maxSize;
+  const overCapacity = limits.maxSize !== null && size > limits.maxSize;
   const outOfAgeRange = members.filter(
     (m) => !isInAgeRange(limits, m.birthDate, referenceDate),
   ).length;
@@ -70,6 +72,15 @@ export function groupAlerts(
     );
   }
   return { size, overCapacity, outOfAgeRange, messages };
+}
+
+/**
+ * Effectif affiché d'un groupe : « 3/8 » (ou « 3 / 8 » avec `separator`), ou
+ * « 3 élèves » quand le groupe n'a pas de maximum.
+ */
+export function describeGroupSize(count: number, maxSize: number | null, separator = "/"): string {
+  if (maxSize === null) return `${count} élève${count > 1 ? "s" : ""}`;
+  return `${count}${separator}${maxSize}`;
 }
 
 /** « 6–8 ans », « 18 ans et plus », « jusqu'à 10 ans », ou « Tous âges ». */

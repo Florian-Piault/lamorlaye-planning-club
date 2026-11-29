@@ -24,7 +24,7 @@ import {
   setGroupActive,
 } from "@/db/repositories/groups";
 import { listLevels } from "@/db/repositories/levels";
-import { describeAgeRange } from "@/domain/groups";
+import { describeAgeRange, describeGroupSize } from "@/domain/groups";
 import { filterAndSort } from "@/domain/search";
 import { useListState } from "@/hooks/useListState";
 import { useLoader } from "@/hooks/useLoader";
@@ -123,7 +123,7 @@ export function GroupsTab() {
             </EmptyRow>
           )}
           {rows.map((group) => {
-            const over = group.memberCount > group.maxSize;
+            const over = group.maxSize !== null && group.memberCount > group.maxSize;
             return (
               <TableRow key={group.id}>
                 <TableCell className="font-medium">
@@ -141,7 +141,7 @@ export function GroupsTab() {
                     )}
                   >
                     {over && <TriangleAlert className="size-3.5" aria-label="Groupe trop plein" />}
-                    {group.memberCount} / {group.maxSize}
+                    {describeGroupSize(group.memberCount, group.maxSize, " / ")}
                   </span>
                 </TableCell>
                 <TableCell>

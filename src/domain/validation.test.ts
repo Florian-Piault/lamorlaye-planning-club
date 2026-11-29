@@ -180,6 +180,19 @@ describe("validation des fiches", () => {
     ).toEqual({ ok: false, errors: { maxSize: "Nombre d'élèves invalide." } });
   });
 
+  it("accepte un groupe sans effectif maximum", () => {
+    expect(
+      validate(groupSchema, {
+        name: "Mini tennis",
+        levelId: "",
+        minAge: "",
+        maxAge: "",
+        maxSize: "  ",
+        active: true,
+      }),
+    ).toMatchObject({ ok: true, data: { maxSize: null } });
+  });
+
   it("valide un élève (téléphone de l'élève ou du responsable)", () => {
     const result = validate(studentSchema, {
       ...student,

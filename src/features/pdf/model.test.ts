@@ -320,4 +320,19 @@ describe("feuilles d'appel", () => {
       blankRows: 4,
     });
   });
+
+  it("garde 2 lignes vierges et n'annonce pas de places pour un groupe sans maximum", () => {
+    const refs = {
+      ...OUTPUT_REFS,
+      groups: OUTPUT_REFS.groups.map((g) => (g.id === "g1" ? { ...g, maxSize: null } : g)),
+    };
+    const galaxie = buildAttendanceSheets({ ...input, refs }).find((s) => s.groupId === "g1");
+    expect(galaxie).toMatchObject({
+      details: "Niveau : Vert · 6 à 8 ans · 3 élèves · Saison 2026-2027",
+      blankRows: 2,
+    });
+    // Le même groupe dans le planning : effectif sans ratio.
+    const sheet = buildWeekSheet(context({ refs, mode: { kind: "type" } }));
+    expect(sheet.blocks.find((b) => b.id === "mer")?.size).toBe("3 élèves");
+  });
 });

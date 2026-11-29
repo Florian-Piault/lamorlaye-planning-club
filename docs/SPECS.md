@@ -37,7 +37,7 @@ Les termes métier sont ceux du code et du modèle de données ; l'interface aff
 | Plage (de disponibilité) | Horaire de disponibilité ; section « Disponible chaque semaine » ; « hors disponibilités » | Créneau hebdomadaire pendant lequel un moniteur peut assurer des cours, ou un élève venir au club. « Créneau » reste réservé aux cours. Sans aucune plage, un moniteur est disponible nulle part, un élève partout. |
 | Groupe | Groupe | Ensemble d'élèves suivant un même cours collectif. |
 | Composition | Élèves du groupe | Élèves inscrits dans un groupe. |
-| Effectif | Nombre d'élèves ; « Groupe trop plein » en cas de dépassement | Nombre d'élèves d'un groupe, comparé à son maximum. |
+| Effectif | Nombre d'élèves ; « Élèves au maximum » ; « Groupe trop plein » en cas de dépassement | Nombre d'élèves d'un groupe, comparé à son maximum s'il en a un (« 3 / 8 ») ; sans maximum, « 3 élèves ». |
 | Élève | Élève | Personne inscrite dans un ou plusieurs groupes. |
 | Cours | Cours | Créneau hebdomadaire de la semaine type : jour, heure de début, durée, court, groupe, moniteur. |
 | Semaine type | Planning habituel | Ensemble des cours récurrents, appliqué à toutes les semaines de la saison. Phrase de portée : « Vos changements valent pour toutes les semaines de la saison ». |
@@ -78,7 +78,8 @@ Tous les enregistrements portent un **UUID** comme identifiant ainsi que les cha
 - Actif oui/non.
 
 ### 3.4 Groupe
-- Nom, niveau (choisi dans le **référentiel des niveaux**), tranche d'âge (min/max, optionnelle), effectif maximum.
+- Nom, niveau (choisi dans le **référentiel des niveaux**), tranche d'âge (min/max, optionnelle), effectif maximum (« Élèves au maximum », facultatif, sans valeur par défaut).
+- **Sans maximum** (`.plan/retours-club/spec.md`) : pas de limite, donc ni alerte « Groupe trop plein » ni ratio. Partout où s'affiche « inscrits / max » (liste et fiche du groupe, fiche élève, panneau du cours, grille, PDF), l'effectif devient « 3 élèves ». La feuille d'appel garde 2 lignes vierges. Les groupes existants gardent leur maximum.
 - Liste des élèves (relation N-N avec Élève).
 
 ### 3.5 Élève
@@ -96,7 +97,8 @@ Tous les enregistrements portent un **UUID** comme identifiant ainsi que les cha
 
 ### 3.5 bis Référentiel des niveaux
 - Liste ordonnée et modifiable dans les réglages (libellé, ordre, actif).
-- Pré-remplie avec les niveaux Galaxie (blanc, violet, rouge, orange, vert, jaune) et des niveaux adultes (débutant, intermédiaire, confirmé, compétition).
+- Pré-remplie avec les niveaux du club (`.plan/retours-club/spec.md`) : Baby tennis, Mini tennis, Initiation, Perfectionnement, Entraînement.
+- Mise à jour d'une base existante : ces 5 niveaux sont ajoutés en tête (sauf un libellé déjà présent, sans tenir compte de la casse). Les anciens niveaux par défaut (Galaxie blanc à jaune, Débutant, Intermédiaire, Confirmé, Compétition) sont supprimés s'ils ne servent à aucun élève ni groupe, de quelque saison que ce soit, et archivés sinon (lisibles, plus proposés). Un ancien niveau renommé par le club est devenu le sien : il n'est pas touché.
 
 ### 3.6 Cours (semaine type)
 - Jour de la semaine, heure de début, durée (pas de 15 min).
@@ -130,7 +132,7 @@ Maquette de référence : `maquettes/vue-semaine.html`, onglet A ; lisibilité �
   - En-tête d'un court : son **vrai nom**, abrégé si la colonne est étroite (« Terre battue 1 » → « TB1 », « Central » → « Cent. », « Court 2 » → « C2 »), précédé d'une icône **soleil** (extérieur) ou **maison** (couvert) ; nom complet et nature en bulle. La légende « couvert · extérieur » est dans la barre des jours.
 - **Vue Semaine / Jour** : la vue Semaine dessine tous les jours affichés ; la vue Jour un seul, avec des courts plus larges (88 px au moins) pour que le nom d'un groupe tienne sur une carte d'une heure. La vue est retrouvée en revenant sur l'écran (par saison, le temps de la session) ; « Jour » depuis la vue Semaine rouvre le dernier jour vu, sinon aujourd'hui s'il est dans la semaine précise affichée, sinon le premier jour. Activé au clavier, l'en-tête d'un jour passe le focus à la pastille de ce jour. Un cours sélectionné qui n'est plus dessiné (autre jour) n'est plus sélectionné : Suppr ne supprime jamais un cours invisible.
 - **Barre des jours**, au-dessus de la grille : en semaine datée, la navigation des semaines (§4.2) en tête, séparée par un filet ; la bascule « Semaine / Jour » ; une pastille par jour avec son nombre de cours (séances annulées exclues) — le dimanche, s'il est affiché, est toujours atteignable ; en vue Jour, les flèches jour précédent / suivant (en boucle) ; la légende des courts ; le bouton « Replier le panneau » / « Afficher le panneau ».
-- Chaque cours est un bloc coloré à la **couleur du moniteur** affichant : nom du groupe, horaire, initiales/nom du moniteur, effectif (`inscrits / max`). Le nom passe sur deux lignes si la carte est assez haute (une heure et demie ou plus).
+- Chaque cours est un bloc coloré à la **couleur du moniteur** affichant : nom du groupe, horaire, initiales/nom du moniteur, effectif (`inscrits/max`, ou « 3 élèves » pour un groupe sans maximum, §3.4). Le nom passe sur deux lignes si la carte est assez haute (une heure et demie ou plus).
 - **Fiche du cours au survol**, à la place de l'infobulle native : nom complet du groupe, jour et horaire, court, moniteur, effectif, état de la séance, note et avertissements (en rouge), liseré à la couleur du moniteur. Elle apparaît après un court délai (~400 ms), à côté du cours, sans rien déplacer ; elle disparaît au clic, au défilement, à la sortie du cours ou à Échap, et ne s'affiche pas pendant un glisser. Les lecteurs d'écran ont le même détail : le nom du cours (groupe, jour et horaire, court, moniteur, état, nombre d'avertissements) et sa description (lignes de la fiche et texte des avertissements).
 - Défilement horizontal si la largeur de la fenêtre ne suffit pas (vue Semaine, ou vue Jour avec beaucoup de courts) ; en-têtes et axe horaire figés.
 - **Une seule barre d'outils**, sur une ligne : sur le Planning, la barre haute de l'application (fil d'Ariane, saison) est masquée ; le titre « Planning » est réservé aux lecteurs d'écran. Dans l'ordre : sélecteur de mode (§4.2), « + Nouveau cours » (avec son libellé) — ou, en saison terminée, la pastille « Consultation seulement » (raison en bulle) —, Annuler, Rétablir et PDF en icônes avec leur bulle, menu « Filtres » (§4.3), légende des moniteurs (§4.3), sélecteur de saison compact (nom seul, saison complète en bulle). Quand la barre est étroite (moins de 50rem, par exemple à 960 px avec le menu déplié), « Filtres » se réduit à son icône et à son compteur, la saison à son nom, les boutons se resserrent. Le menu « Filtres » reste dans la zone de contenu (décalé vers la gauche, rétréci si besoin).
@@ -232,7 +234,7 @@ Aucun conflit n'est bloquant : tout est autorisé mais **signalé** (bordure rou
 | Moniteur ayant déjà un cours sur le créneau | « Karim a déjà un cours à 17h00 » |
 | Moniteur hors de ses disponibilités (récurrentes ou datées) | « Hors disponibilités de Marc » |
 | Élève inscrit dans deux cours simultanés | « 2 élèves ont un autre cours sur ce créneau » |
-| Effectif du groupe supérieur au maximum | « 9 / 8 élèves » |
+| Effectif du groupe supérieur au maximum (jamais pour un groupe sans maximum) | « 9 / 8 élèves » |
 | Âge d'un élève hors tranche du groupe | « 1 élève hors tranche d'âge » |
 | Plus de courts occupés en même temps que les « Courts réservés aux cours » de la saison (§3.1 ; contrôle absent si le réglage est vide). Courts distincts occupés au même instant, le cours compris : deux cours qui se suivent ne comptent pas ensemble, deux cours sur un même court comptent pour un court, séance annulée ignorée. Un avertissement sur chaque cours concerné | « 3 courts occupés en même temps (2 réservés aux cours) » |
 | Élèves du groupe hors de leurs disponibilités (§3.5 ; un seul avertissement par cours, élèves sans plage jamais comptés ; cours du planning habituel et séances actives d'une semaine précise, modifiées et cours ponctuels compris, d'après leur jour de semaine ; séance annulée ignorée) | « 2 élèves hors disponibilités : Léa Martin, Tom Petit » (noms triés par nom puis prénom, partout où le message s'affiche : fiche du cours au survol, panneau « Avertissements », panneau du cours, infobulle du glisser, description accessible du cours) |
@@ -252,7 +254,8 @@ Un panneau **« Avertissements »** liste tous les conflits de la semaine affich
 
 Les onglets Saison, Courts, Moniteurs, Groupes et Élèves portent la pastille d'étape du guidage de la première utilisation, et l'accueil « Avant de construire le planning » remplace l'état vide « Aucune saison » (§4.5).
 
-- Composition d'un groupe : ajout d'élèves par recherche ou glisser-déposer depuis la liste des élèves ; affichage de l'effectif et des alertes (âge, effectif, disponibilités).
+- Composition d'un groupe : ajout d'élèves par recherche ou glisser-déposer depuis la liste des élèves ; affichage de l'effectif (« 3 / 8 », ou « 3 élèves » sans maximum, §3.4) et des alertes (âge, effectif, disponibilités).
+- Fiche groupe : « Élèves au maximum » est vide par défaut et peut le rester (§3.4). La liste des groupes affiche l'icône « Groupe trop plein » seulement quand un maximum est dépassé.
 - **Disponibilités dans la composition** (§3.5) : un élève est compatible avec le groupe si chaque cours du groupe au planning habituel, à sa date de référence (aujourd'hui, ramené dans la saison, comme sur la grille), tient dans ses plages. Un élève sans plage, ou tout élève d'un groupe sans cours, est compatible.
   - Parmi les élèves trouvés par « Ajouter un élève », les compatibles passent en tête, l'ordre alphabétique étant gardé dans chaque catégorie.
   - Au plus 8 élèves sont proposés : le tri a lieu avant la coupe, un compatible loin dans l'alphabet reste donc proposé.
@@ -296,7 +299,7 @@ Les onglets Saison, Courts, Moniteurs, Groupes et Élèves portent la pastille d
 ### 9.2 Exports et impressions
 - **PDF / impression de la vue semaine** (semaine type ou datée), A4 ou A3 paysage, couleurs + initiales.
 - **PDF par moniteur** : planning personnel de la semaine (ou de la semaine type) avec cours, courts, groupes, effectifs.
-- **Feuille d'appel par groupe** (PDF) : liste des élèves, téléphones, contact du responsable légal, colonnes de présence vierges.
+- **Feuille d'appel par groupe** (PDF) : liste des élèves, téléphones, contact du responsable légal, colonnes de présence vierges. Lignes vierges jusqu'au maximum du groupe, au moins 2 ; sans maximum, 2 lignes et « 3 élèves » au lieu de « 3 élèves / 8 places ».
 - **Export CSV / Excel** : cours, groupes, élèves, heures moniteurs.
 
 ## 10. Récapitulatif des heures

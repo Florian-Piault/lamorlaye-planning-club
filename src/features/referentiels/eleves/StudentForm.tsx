@@ -20,7 +20,7 @@ import {
   pastSeasonDuplicateMessage,
   reuseDetails,
 } from "@/domain/duplicates";
-import { isMinor } from "@/domain/groups";
+import { describeGroupSize, isMinor } from "@/domain/groups";
 import { matchesSearch } from "@/domain/search";
 import { suggestLevel } from "@/domain/students";
 import { isValidDate, todayIso } from "@/domain/time";
@@ -452,7 +452,7 @@ function GroupChoiceLabel({ group, outOfRange }: { group: GroupListItem; outOfRa
       <span className="truncate">{group.name}</span>
       {range && <span className="whitespace-nowrap text-muted-foreground text-xs">· {range}</span>}
       <span className="text-muted-foreground text-xs">
-        {group.memberCount}/{group.maxSize}
+        {describeGroupSize(group.memberCount, group.maxSize)}
       </span>
       {outOfRange && (
         <span className="whitespace-nowrap text-amber-800 text-xs dark:text-amber-300">

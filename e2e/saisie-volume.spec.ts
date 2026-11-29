@@ -20,7 +20,7 @@ async function seedGroups(page: Page) {
         maxSize: 12,
         minAge: 6,
         maxAge: 8,
-        level: "Galaxie vert",
+        level: "Initiation",
         students: [],
       },
       { name: "Mini-tennis", maxSize: 8, students: ["Léa", "Tom", "Zoé", "Hugo"] },
@@ -51,7 +51,7 @@ test.describe("saisie des élèves en volume", () => {
     await expect(firstName).toBeFocused();
     await expect(dialog.getByRole("textbox").first()).toHaveAccessibleName("Prénom");
     await dialog.getByLabel("Galaxie vert", { exact: false }).check();
-    await expect(level.locator("option:checked")).toHaveText("Galaxie vert");
+    await expect(level.locator("option:checked")).toHaveText("Initiation");
 
     const names = ["Léa", "Tom", "Zoé", "Hugo", "Lina", "Anne", "Paul", "Rémi", "Inès", "Noé"];
     for (const [i, name] of names.entries()) {
@@ -70,7 +70,7 @@ test.describe("saisie des élèves en volume", () => {
       await expect(firstName).toHaveValue("");
       await expect(firstName).toBeFocused();
       await expect(dialog.getByLabel("Galaxie vert", { exact: false })).toBeChecked();
-      await expect(level.locator("option:checked")).toHaveText("Galaxie vert");
+      await expect(level.locator("option:checked")).toHaveText("Initiation");
     }
     await expect(dialog.locator("label", { hasText: "Galaxie vert" })).toContainText("10/12");
 
@@ -92,7 +92,7 @@ test.describe("saisie des élèves en volume", () => {
     const edit = page.getByRole("dialog", { name: "Modifier l'élève" });
     await edit.getByLabel("Galaxie vert", { exact: false }).uncheck();
     await expect(edit.getByLabel("Niveau", { exact: true }).locator("option:checked")).toHaveText(
-      "Galaxie vert",
+      "Initiation",
     );
     await edit.getByRole("button", { name: "Annuler" }).click();
     await page.getByRole("button", { name: "Abandonner" }).click();
@@ -180,7 +180,7 @@ test.describe("saisie des élèves en volume", () => {
     await expect(students.getByRole("row")).toHaveCount(7);
     // Niveau proposé depuis le groupe (colonne Niveau absente).
     const helene = students.getByRole("row", { name: /Lefèvre Hélène/ });
-    await expect(helene).toContainText("Galaxie vert");
+    await expect(helene).toContainText("Initiation");
     await expect(helene).toContainText("Mini-tennis");
     await expect(helene).toContainText("0622334455 (resp.)");
 
@@ -301,7 +301,7 @@ test.describe("saisie des élèves en volume", () => {
     await expect(dialog.getByLabel("Nom", { exact: true })).toHaveValue("Petit");
     await expect(dialog.getByLabel("Galaxie vert", { exact: false })).toBeChecked();
     await expect(dialog.getByLabel("Niveau", { exact: true }).locator("option:checked")).toHaveText(
-      "Galaxie vert",
+      "Initiation",
     );
     // Contrôles de L12 sur la fiche pré-remplie : alerte d'âge du groupe coché.
     await dialog.getByLabel("Date de naissance", { exact: true }).fill("2015-03-12");

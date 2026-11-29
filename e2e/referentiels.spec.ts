@@ -288,7 +288,7 @@ test.describe("référentiels", () => {
     await page.getByRole("button", { name: "Nouveau groupe" }).click();
     const dialog = page.getByRole("dialog", { name: "Nouveau groupe" });
     await dialog.getByLabel("Nom", { exact: true }).fill("Galaxie vert 1");
-    await dialog.getByLabel("Niveau", { exact: true }).selectOption({ label: "Galaxie vert" });
+    await dialog.getByLabel("Niveau", { exact: true }).selectOption({ label: "Mini tennis" });
     await dialog.getByLabel("Âge minimum", { exact: true }).fill("8");
     await dialog.getByLabel("Âge maximum", { exact: true }).fill("10");
     await dialog.getByLabel("Élèves au maximum", { exact: true }).fill("2");
@@ -383,17 +383,17 @@ test.describe("référentiels", () => {
     // Un niveau utilisé par un élève : archivage proposé.
     await page.getByRole("button", { name: "Modifier Arnaud Anne" }).click();
     const edit = page.getByRole("dialog", { name: "Modifier l'élève" });
-    await edit.getByLabel("Niveau", { exact: true }).selectOption({ label: "Débutant" });
+    await edit.getByLabel("Niveau", { exact: true }).selectOption({ label: "Initiation" });
     await edit.getByRole("button", { name: "Enregistrer" }).click();
     await expect(edit).toBeHidden();
 
     await tab(page, "Niveaux").click();
-    await page.getByRole("button", { name: "Supprimer Débutant" }).click();
-    const archive = page.getByRole("dialog", { name: "Supprimer Débutant ?" });
+    await page.getByRole("button", { name: "Supprimer Initiation" }).click();
+    const archive = page.getByRole("dialog", { name: "Supprimer Initiation ?" });
     await expect(archive).toContainText("est utilisé par 1 élève");
     await archive.getByRole("button", { name: "Archiver" }).click();
     await expect(archive).toBeHidden();
     const levels = page.getByRole("list", { name: "Niveaux" }).getByTestId("sortable-item");
-    await expect(levels.filter({ hasText: "Débutant" })).toContainText("Archivé");
+    await expect(levels.filter({ hasText: "Initiation" })).toContainText("Archivé");
   });
 });

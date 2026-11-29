@@ -140,20 +140,20 @@ test.describe("doublons et alerte d'âge", () => {
       "Classement FFT": "30/2",
       "Nom du responsable": "Paul Martin",
       "Téléphone du responsable": "0622334455",
-      Niveau: "Galaxie vert",
+      Niveau: "Mini tennis",
       group: "Galaxie vert",
     });
     await createStudent(page, {
       Nom: "Durand",
       Prénom: "Tom",
       Téléphone: "0633445566",
-      Niveau: "Débutant",
+      Niveau: "Initiation",
     });
     // Un niveau archivé depuis n'est pas repris.
     await tab(page, "Niveaux").click();
-    await page.getByRole("button", { name: "Supprimer Débutant" }).click();
+    await page.getByRole("button", { name: "Supprimer Initiation" }).click();
     await page
-      .getByRole("dialog", { name: "Supprimer Débutant ?" })
+      .getByRole("dialog", { name: "Supprimer Initiation ?" })
       .getByRole("button", { name: "Archiver" })
       .click();
 
@@ -196,7 +196,7 @@ test.describe("doublons et alerte d'âge", () => {
       "0622334455",
     );
     await expect(dialog.getByLabel("Niveau", { exact: true }).locator("option:checked")).toHaveText(
-      "Galaxie vert",
+      "Mini tennis",
     );
     await expect(dialog.getByLabel("Galaxie vert", { exact: false })).not.toBeChecked();
     await expect(messages).toContainText("Coordonnées reprises de 2026-2027.");

@@ -67,7 +67,7 @@ import {
 import type { WeeklySlot } from "@/domain/availability";
 import { todayInParis } from "@/domain/dates";
 import { homonymKeys, nameKey, studentDetails } from "@/domain/duplicates";
-import { ageOn, groupAlerts, isInAgeRange } from "@/domain/groups";
+import { ageOn, describeGroupSize, groupAlerts, isInAgeRange } from "@/domain/groups";
 import { filterAndSort } from "@/domain/search";
 import { formatContactPhone, splitFullName } from "@/domain/students";
 import { errorMessage, useLoader } from "@/hooks/useLoader";
@@ -435,7 +435,7 @@ export function GroupPage() {
                 variant={alerts.overCapacity ? "destructive" : "secondary"}
                 data-testid="group-size"
               >
-                {members.length} / {group.maxSize}
+                {describeGroupSize(members.length, group.maxSize, " / ")}
               </Badge>
             </CardTitle>
             <CardDescription>Âges calculés au début de la saison.</CardDescription>
