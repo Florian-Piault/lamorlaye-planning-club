@@ -9,9 +9,22 @@ Application de bureau pour construire et tenir à jour le **planning des cours c
 
 Spécifications : [`docs/SPECS.md`](docs/SPECS.md) · découpage en lots : [`.plan/v1/lots.md`](.plan/v1/lots.md), [`.plan/ux-v1-1/lots.md`](.plan/ux-v1-1/lots.md) · nouveautés : [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 
-## Installation
+## Téléchargement
 
-Les installateurs de chaque version (`.dmg`, `.exe` / `.msi`, `.AppImage` / `.deb`) sont publiés dans les **Releases** du dépôt. Ils ne sont pas signés en version 1 : suivez la [notice d'installation](docs/INSTALLATION.md) pour autoriser l'application au premier lancement et connaître l'emplacement des données.
+<!-- telechargement:debut — liens mis à jour par le job `readme` de release.yml -->
+Dernière version : **[Kairos 1.1.0](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/tag/v1.1.0)** · [toutes les versions](https://github.com/Florian-Piault/lamorlaye-planning-club/releases)
+
+| Système | Installateur | Remarque |
+| --- | --- | --- |
+| macOS — Apple Silicon (M1 et suivants) | [Kairos_1.1.0_aarch64.dmg](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.1.0/Kairos_1.1.0_aarch64.dmg) | Menu Apple › À propos de ce Mac : puce « Apple M… » |
+| macOS — Intel | [Kairos_1.1.0_x64.dmg](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.1.0/Kairos_1.1.0_x64.dmg) | Processeur « Intel » |
+| Windows 10 / 11 | [Kairos_1.1.0_x64-setup.exe](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.1.0/Kairos_1.1.0_x64-setup.exe) | Recommandé : installation sans droits administrateur |
+| Windows 10 / 11 (parc géré) | [Kairos_1.1.0_x64_fr-FR.msi](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.1.0/Kairos_1.1.0_x64_fr-FR.msi) | Installation pour tous les utilisateurs, droits administrateur |
+| Linux (toutes distributions) | [Kairos_1.1.0_amd64.AppImage](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.1.0/Kairos_1.1.0_amd64.AppImage) | Rendre exécutable : `chmod +x Kairos_*.AppImage` |
+| Linux — Debian, Ubuntu | [Kairos_1.1.0_amd64.deb](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.1.0/Kairos_1.1.0_amd64.deb) | `sudo apt install ./Kairos_1.1.0_amd64.deb` |
+<!-- telechargement:fin -->
+
+Les installateurs ne sont pas signés : au premier lancement, macOS (Gatekeeper) ou Windows (SmartScreen) affichent une alerte. Suivez la [notice d'installation](docs/INSTALLATION.md) pour autoriser l'application et connaître l'emplacement des données.
 
 Pour la prise en main : [guide de démarrage rapide](docs/DEMARRAGE-RAPIDE.md).
 
@@ -81,3 +94,4 @@ Les choix techniques sont décrits au §12 de `docs/SPECS.md`. La correspondance
 1. Mettre à jour la version dans `package.json`, `src-tauri/Cargo.toml` et `src-tauri/tauri.conf.json` (un test Vitest vérifie qu'elles sont identiques), ainsi que `docs/CHANGELOG.md`, et le calendrier scolaire embarqué (`src/data/school-calendar.json`) si nécessaire.
 2. Dérouler la [recette manuelle](docs/RECETTE.md) sur les installateurs produits par la CI.
 3. Pousser un tag `vX.Y.Z` : le workflow `release.yml` vérifie la version, construit les installateurs des trois OS et les joint à une **release GitHub en brouillon**, à relire puis publier à la main.
+4. À la publication de la release, le job `readme` du même workflow fait pointer les liens de la section [Téléchargement](#téléchargement) vers la nouvelle version et pousse ce commit sur `main` (penser à `git pull` ensuite). Il ne fait rien si la version publiée n'est pas la plus récente, et échoue si un installateur cité manque à la release.

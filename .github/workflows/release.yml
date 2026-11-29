@@ -10,9 +10,15 @@ name: Release
 # sur ce commit à la publication du brouillon. Les installateurs sont joints à la
 # release en brouillon de ce tag (créée si elle n'existe pas encore), sans
 # reconstruire les autres OS. Le push d'un tag construit toujours les trois OS.
+#
+# Publication du brouillon : le job `readme` fait pointer les liens de
+# téléchargement du README (entre les balises `telechargement`) vers la
+# nouvelle version, puis pousse ce commit sur la branche par défaut.
 on:
   push:
     tags: ["v*"]
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       os:
@@ -32,6 +38,7 @@ jobs:
   # Le tag correspond à la version de l'application, et le code est vérifié.
   verify:
     name: Vérification de la version
+    if: github.event_name != 'release'
     runs-on: ubuntu-22.04
     permissions:
       contents: read
@@ -80,6 +87,7 @@ jobs:
   # Cibles de build : les trois OS, ou celui choisi lors d'un lancement manuel.
   targets:
     name: Cibles de build
+    if: github.event_name != 'release'
     runs-on: ubuntu-22.04
     permissions: {}
     outputs:
@@ -208,3 +216,51 @@ jobs:
           # Pas de mise à jour automatique (§12.2) : aucun fichier latest.json.
           includeUpdaterJson: false
           args: ${{ matrix.args }}
+
+  # Release publiée à la main : liens de téléchargement du README mis à jour.
+  readme:
+    name: Liens de téléchargement du README
+    if: github.event_name == 'release'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Version des liens
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          # Publier une version plus ancienne (correctif) ne fait pas reculer le README.
+          latest="$(gh release view --json tagName --jq .tagName)"
+          if [ "${latest}" != "${TAG}" ]; then
+            echo "::notice::${TAG} n'est pas la dernière version (${latest}) : README inchangé."
+            exit 0
+          fi
+          version="${TAG#v}"
+          if ! grep -q '<!-- telechargement:debut' README.md || ! grep -q '<!-- telechargement:fin' README.md; then
+            echo "::error::Balises telechargement:debut / telechargement:fin absentes du README."
+            exit 1
+          fi
+          sed -E -i "/<!-- telechargement:debut/,/<!-- telechargement:fin/ s/[0-9]+\.[0-9]+\.[0-9]+/${version}/g" README.md
+
+          # Chaque fichier cité doit être joint à la release.
+          assets="$(gh release view "${TAG}" --json assets --jq '.assets[].name')"
+          missing=""
+          for file in $(grep -oE "releases/download/${TAG}/[^)]+" README.md | sed 's#.*/##' | sort -u); do
+            grep -qxF "${file}" <<< "${assets}" || missing="${missing} ${file}"
+          done
+          if [ -n "${missing}" ]; then
+            echo "::error::Fichiers absents de la release ${TAG} :${missing}"
+            exit 1
+          fi
+
+          if git diff --quiet README.md; then
+            echo "::notice::README déjà à jour pour ${TAG}."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "docs: liens de téléchargement du README vers ${TAG}"
+          git push
