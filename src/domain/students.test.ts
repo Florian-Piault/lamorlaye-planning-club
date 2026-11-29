@@ -4,6 +4,7 @@ import {
   formatContactPhone,
   hasContactPhone,
   matchesStudentFilters,
+  NO_GROUP,
   proposeCategory,
   splitFullName,
   suggestLevel,
@@ -103,6 +104,13 @@ describe("filtres Catégorie et Durée payée", () => {
       false,
     ]);
     expect(pass({ groupId: "g-vert", missingOnly: true })).toEqual([true, false, false, false]);
+  });
+
+  it("« Sans groupe » ne garde que les élèves sans groupe, combiné aux autres filtres", () => {
+    expect(pass({ groupId: NO_GROUP })).toEqual([false, true, false, true]);
+    expect(pass({ groupId: NO_GROUP, category: "adult" })).toEqual([false, false, false, true]);
+    expect(pass({ groupId: NO_GROUP, missingOnly: true })).toEqual([false, true, false, false]);
+    expect(pass({ groupId: NO_GROUP, paidMinutes: "none" })).toEqual([false, false, false, false]);
   });
 });
 

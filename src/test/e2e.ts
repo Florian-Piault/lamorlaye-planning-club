@@ -48,6 +48,8 @@ export interface SeedGroup {
   maxAge?: number;
   /** Niveau (libellé du référentiel, facultatif). */
   level?: string;
+  /** Groupe archivé si `false` (par défaut : actif). */
+  active?: boolean;
   /** Élèves (prénoms) ; un même prénom dans deux groupes désigne le même élève. */
   students: string[];
 }
@@ -74,6 +76,8 @@ export interface SeedPlanning {
   courts: { name: string; kind: "indoor" | "outdoor" }[];
   instructors: SeedInstructor[];
   groups: SeedGroup[];
+  /** Élèves (prénoms) inscrits dans aucun groupe. */
+  studentsWithoutGroup?: string[];
   lessons: SeedLesson[];
   /**
    * Plages de disponibilité des élèves, par prénom : `[jour, "HH:MM", "HH:MM"]`.
@@ -287,6 +291,7 @@ export async function seedPlanning(spec: SeedPlanning): Promise<void> {
       minAge: group.minAge ?? null,
       maxAge: group.maxAge ?? null,
       levelId: group.level ? levelIdOf(group.level) : null,
+      active: group.active ?? true,
     });
     for (const firstName of group.students) {
       if (!ids.has(`student:${firstName}`)) {
@@ -306,6 +311,19 @@ export async function seedPlanning(spec: SeedPlanning): Promise<void> {
       }
       await db.insert(groupStudents).values({ groupId, studentId: id(`student:${firstName}`) });
     }
+  }
+  for (const firstName of spec.studentsWithoutGroup ?? []) {
+    if (ids.has(`student:${firstName}`))
+      throw new Error(`Élève déjà dans un groupe : ${firstName}`);
+    const studentId = crypto.randomUUID();
+    ids.set(`student:${firstName}`, studentId);
+    await db.insert(students).values({
+      id: studentId,
+      seasonId: season.id,
+      firstName,
+      lastName: "Test",
+      phone: "0600000000",
+    });
   }
   for (const [firstName, slots] of Object.entries(spec.studentAvailability ?? {})) {
     const studentId = id(`student:${firstName}`);

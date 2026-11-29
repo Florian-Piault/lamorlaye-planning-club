@@ -35,6 +35,7 @@ import {
   type CategoryFilter,
   formatContactPhone,
   matchesStudentFilters,
+  NO_GROUP,
   PAID_DURATION_LABELS,
   type PaidDurationFilter,
 } from "@/domain/students";
@@ -72,7 +73,7 @@ export function StudentsTab() {
   const [editing, setEditing] = useState<StudentEditing>(null);
   /** Filtre « Disponibilités non renseignées », combiné à la recherche. */
   const [missingOnly, setMissingOnly] = useState(false);
-  /** Filtre « Groupe » : identifiant du groupe, ou "" pour tous. */
+  /** Filtre « Groupe » : identifiant du groupe, `NO_GROUP`, ou "" pour tous. */
   const [groupId, setGroupId] = useState("");
   /** Filtres « Catégorie » et « Durée payée » : "" pour tous, "none" pour non renseignée. */
   const [category, setCategory] = useState<CategoryFilter>("");
@@ -162,6 +163,7 @@ export function StudentsTab() {
             Groupe
             <Select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
               <option value="">Tous les groupes</option>
+              <option value={NO_GROUP}>Sans groupe</option>
               {(data?.groups ?? []).map((group) => (
                 <option key={group.id} value={group.id}>
                   {group.name}

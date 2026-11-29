@@ -46,10 +46,14 @@ export function proposeCategory(
 export type CategoryFilter = "" | StudentCategory | "none";
 export type PaidDurationFilter = "" | `${PaidDuration}` | "none";
 
+/** Valeur du filtre « Groupe » pour les élèves inscrits dans aucun groupe (L26). */
+export const NO_GROUP = "sans-groupe";
+
 /**
  * L'élève passe-t-il les filtres de la liste (hors recherche), combinés :
- * « Disponibilités non renseignées », « Groupe », « Catégorie » et « Durée
- * payée » ? Pour ces deux derniers, `""` : tous ; `"none"` : non renseignée.
+ * « Disponibilités non renseignées », « Groupe » (`NO_GROUP` : « Sans
+ * groupe »), « Catégorie » et « Durée payée » ? Pour ces deux derniers, `""` :
+ * tous ; `"none"` : non renseignée.
  */
 export function matchesStudentFilters(
   student: {
@@ -61,14 +65,16 @@ export function matchesStudentFilters(
   filters: {
     category: CategoryFilter;
     paidMinutes: PaidDurationFilter;
-    /** Groupe choisi ("" : tous). */
+    /** Groupe choisi ("" : tous ; `NO_GROUP` : inscrit dans aucun groupe). */
     groupId: string;
     /** « Disponibilités non renseignées » coché. */
     missingOnly: boolean;
   },
 ): boolean {
   if (filters.missingOnly && student.hasAvailabilities) return false;
-  if (filters.groupId !== "" && !student.groups.some((g) => g.id === filters.groupId)) {
+  if (filters.groupId === NO_GROUP) {
+    if (student.groups.length > 0) return false;
+  } else if (filters.groupId !== "" && !student.groups.some((g) => g.id === filters.groupId)) {
     return false;
   }
   const category =
