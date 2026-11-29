@@ -79,7 +79,12 @@ import {
   blockingLessons,
   blockingSummary,
   blockingText,
+  compositionBreakdown,
+  durationLine,
+  durationText,
   groupLessonRanges,
+  mismatchedDuration,
+  mismatchedDurationMembersMessage,
   rankCandidates,
   unavailableMembersMessage,
 } from "./composition";
@@ -235,16 +240,20 @@ export function GroupPage() {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
 
   const memberIds = useMemo(() => new Set(data?.members.map((m) => m.id)), [data]);
-  // Compatibilité avec les cours du groupe, au planning habituel (§8) : cours qui coincent par élève.
+  // Cours du groupe au planning habituel, à sa date de référence (§8).
+  const ranges = useMemo(
+    () => groupLessonRanges(data?.lessons ?? [], season, todayInParis()),
+    [data, season],
+  );
+  // Compatibilité avec les cours du groupe : cours qui coincent par élève.
   const blocking = useMemo(() => {
-    const ranges = groupLessonRanges(data?.lessons ?? [], season, todayInParis());
     const result = new Map<string, string[]>();
     for (const [studentId, slots] of data?.availabilities ?? []) {
       const lessons = blockingLessons(slots, ranges);
       if (lessons.length > 0) result.set(studentId, lessons);
     }
     return result;
-  }, [data, season]);
+  }, [data, ranges]);
   // Homonymes de la saison : désignés avec leur date de naissance et leurs groupes.
   const homonyms = useMemo(() => homonymKeys(data?.students ?? []), [data]);
   const search = useCallback(
@@ -370,10 +379,12 @@ export function GroupPage() {
 
   const members = data.members;
   const alerts = groupAlerts(group, members, season.startDate);
-  const unavailableMembers = unavailableMembersMessage(members.filter((m) => blocking.has(m.id)));
-  const alertMessages = unavailableMembers
-    ? [...alerts.messages, unavailableMembers]
-    : alerts.messages;
+  const alertMessages = [
+    ...alerts.messages,
+    unavailableMembersMessage(members.filter((m) => blocking.has(m.id))),
+    mismatchedDurationMembersMessage(members, ranges),
+  ].filter((message) => message !== null);
+  const breakdown = compositionBreakdown(members);
 
   return (
     <div className="flex flex-col gap-6">
@@ -439,6 +450,10 @@ export function GroupPage() {
               </Badge>
             </CardTitle>
             <CardDescription>Âges calculés au début de la saison.</CardDescription>
+            {/* Place réservée : la ligne apparaît avec le premier sexe ou la première catégorie renseignés sans décaler la composition. */}
+            <p data-testid="group-breakdown" className="min-h-5 text-sm">
+              {breakdown}
+            </p>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <MessageZone
@@ -562,16 +577,29 @@ export function GroupPage() {
                             const option = options[index];
                             const lessons = blocking.get(student.id);
                             const unavailable = lessons ? blockingText(lessons) : "";
-                            const label = details ? `${name} (${details})` : name;
+                            const otherDuration = mismatchedDuration(student.paidMinutes, ranges);
+                            const durationHint =
+                              otherDuration && student.paidMinutes
+                                ? durationText(student.paidMinutes, otherDuration)
+                                : "";
+                            const durationSummary =
+                              otherDuration && student.paidMinutes
+                                ? durationLine(student.paidMinutes, otherDuration)
+                                : "";
+                            const label = [
+                              details ? `${name} (${details})` : name,
+                              unavailable.toLowerCase(),
+                              durationHint.toLowerCase(),
+                            ]
+                              .filter(Boolean)
+                              .join(", ");
                             return (
                               <CandidateOption
                                 key={student.id}
                                 optionId={option?.id ?? student.id}
                                 studentId={student.id}
                                 name={name}
-                                label={
-                                  unavailable ? `${label}, ${unavailable.toLowerCase()}` : label
-                                }
+                                label={label}
                                 selected={option !== undefined && option === enterTarget}
                                 onPick={() => add(student.id)}
                               >
@@ -603,6 +631,14 @@ export function GroupPage() {
                                       Cours en cause : {blockingSummary(lessons)}
                                     </span>
                                   )}
+                                  {durationSummary && (
+                                    <span
+                                      data-testid="duration-summary"
+                                      className="block text-amber-800 text-xs dark:text-amber-300"
+                                    >
+                                      {durationSummary}
+                                    </span>
+                                  )}
                                 </span>
                                 {unavailable && (
                                   // Bulle déjà lue dans le nom de l'option : pas de double annonce.
@@ -613,6 +649,18 @@ export function GroupPage() {
                                       className="shrink-0 border-amber-600/40 text-amber-800 dark:text-amber-300"
                                     >
                                       hors disponibilités
+                                    </Badge>
+                                  </Tooltip>
+                                )}
+                                {durationHint && (
+                                  // Bulle déjà lue dans le nom de l'option : pas de double annonce.
+                                  <Tooltip content={durationHint} describe={false}>
+                                    <Badge
+                                      variant="outline"
+                                      data-testid="duration-badge"
+                                      className="shrink-0 border-amber-600/40 text-amber-800 dark:text-amber-300"
+                                    >
+                                      durée différente
                                     </Badge>
                                   </Tooltip>
                                 )}

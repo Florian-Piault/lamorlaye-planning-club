@@ -202,5 +202,23 @@ test.describe("fiche élève : sexe, catégorie et durée payée", () => {
     // Rien n'a changé : la fenêtre se ferme sans demander d'abandonner.
     await dialog.getByRole("button", { name: "Annuler" }).click();
     await expect(dialog).toBeHidden();
+
+    // Page d'un groupe à cours d'1h (L25) : ni répartition, ni alerte, ni badge « durée différente ».
+    await page
+      .getByRole("navigation", { name: "Fiches du club" })
+      .getByRole("link", { name: "Groupes" })
+      .click();
+    await page.getByRole("link", { name: "Galaxie vert", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Galaxie vert", exact: true })).toBeVisible();
+    await expect(page.getByTestId("group-size")).toHaveText("3 / 8");
+    await expect(page.getByTestId("group-breakdown")).toHaveText("");
+    await expect(page.getByRole("list", { name: "Alertes" })).toBeEmpty();
+    await page
+      .getByLabel("Ajouter un élève (nom, prénom, téléphone)", { exact: true })
+      .fill("test");
+    const options = page.getByRole("listbox", { name: "Élèves trouvés" }).getByRole("option");
+    await expect(options).toHaveCount(5);
+    await expect(page.getByTestId("duration-badge")).toHaveCount(0);
+    await expect(options.first()).toHaveAccessibleName("Test Anne");
   });
 });

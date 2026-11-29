@@ -213,6 +213,19 @@ export function incompatibleLessons<T extends WeeklyRange>(
   return lessons.filter((l) => !isStudentAvailableDuring(slots, l.weekday, l.start, l.end));
 }
 
+/**
+ * Cours d'un groupe dont la durée diffère de la durée payée de l'élève (v1.3,
+ * « hors durée ») : vide s'il est d'accord avec le groupe. Un élève sans durée
+ * payée, ou un groupe sans cours, ne donne jamais de cours fautif.
+ */
+export function mismatchedDurationLessons<T extends WeeklyRange>(
+  paidMinutes: number | null | undefined,
+  lessons: readonly T[],
+): T[] {
+  if (paidMinutes == null) return [];
+  return lessons.filter((l) => l.end - l.start !== paidMinutes);
+}
+
 /** Élèves indisponibles sur un créneau (leur nombre sert à l'avertissement et à l'ombrage). */
 export function unavailableStudents<T extends { availabilities: readonly WeeklySlot[] }>(
   students: readonly T[],

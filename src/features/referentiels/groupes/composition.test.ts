@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { WeeklySlot } from "@/domain/availability";
 import type { LessonRecord } from "@/domain/occurrences";
+import { PAID_DURATION_LABELS } from "@/domain/students";
 import {
   blockingLessons,
   blockingText,
+  compositionBreakdown,
+  durationLine,
+  durationText,
   groupLessonRanges,
+  mismatchedDuration,
+  mismatchedDurationMembersMessage,
   rankCandidates,
+  shortDuration,
   unavailableMembersMessage,
 } from "./composition";
 
@@ -123,5 +130,104 @@ describe("alerte des membres hors disponibilités", () => {
         { firstName: "Anne", lastName: "Émery" },
       ]),
     ).toBe("3 élèves hors disponibilités : Anne Émery, Zoé Émery, Paul Faure");
+  });
+});
+
+describe("durée payée et durée des cours du groupe", () => {
+  // Le groupe a un cours d'1h le mercredi à 14h00.
+  const oneHour = groupLessonRanges([lesson({ id: "a" })], season, "2026-11-04");
+
+  it("signale hors durée un élève payé 1h30 dans un groupe dont le cours dure 1h", () => {
+    expect(mismatchedDuration(90, oneHour)).toBe("1h");
+    expect(durationText(90, "1h")).toBe("Durée différente : 1h30 payée, cours de 1h");
+    expect(durationLine(90, "1h")).toBe("Durée payée : 1h30, cours de 1h");
+    expect(mismatchedDuration(60, oneHour)).toBeNull();
+  });
+
+  it("ne dit rien pour un élève sans durée payée ni pour un groupe sans cours", () => {
+    expect(mismatchedDuration(null, oneHour)).toBeNull();
+    expect(mismatchedDuration(90, [])).toBeNull();
+    expect(
+      mismatchedDurationMembersMessage(
+        [{ firstName: "Léa", lastName: "Martin", paidMinutes: 90 }],
+        [],
+      ),
+    ).toBeNull();
+    expect(
+      mismatchedDurationMembersMessage(
+        [{ firstName: "Léa", lastName: "Martin", paidMinutes: null }],
+        oneHour,
+      ),
+    ).toBeNull();
+  });
+
+  it("ne retient que les cours d'une autre durée quand le groupe en a plusieurs", () => {
+    const mixed = groupLessonRanges(
+      [
+        lesson({ id: "a" }),
+        lesson({ id: "b", weekday: 6, startTime: "10:00", durationMinutes: 90 }),
+      ],
+      season,
+      "2026-11-04",
+    );
+    expect(mismatchedDuration(60, mixed)).toBe("1h30");
+    expect(mismatchedDuration(45, mixed)).toBe("1h, 1h30");
+  });
+
+  it("nomme dans l'alerte les membres concernés, triés, avec leur durée payée", () => {
+    expect(
+      mismatchedDurationMembersMessage(
+        [
+          { firstName: "Tom", lastName: "Petit", paidMinutes: 90 },
+          { firstName: "Zoé", lastName: "Arnaud", paidMinutes: 60 },
+          { firstName: "Léa", lastName: "Martin", paidMinutes: 90 },
+          { firstName: "Paul", lastName: "Émery", paidMinutes: null },
+        ],
+        oneHour,
+      ),
+    ).toBe("2 élèves à durée différente des cours (1h) : Léa Martin (1h30), Tom Petit (1h30)");
+    expect(
+      mismatchedDurationMembersMessage(
+        [{ firstName: "Léa", lastName: "Martin", paidMinutes: 90 }],
+        oneHour,
+      ),
+    ).toBe("1 élève à durée différente des cours (1h) : Léa Martin (1h30)");
+  });
+
+  it("écrit les durées comme le glossaire", () => {
+    expect([60, 90, 45, 75, 120].map(shortDuration)).toEqual([
+      "1h",
+      "1h30",
+      "45 min",
+      "1h15",
+      "2h",
+    ]);
+    // Mêmes écritures que la liste « Durée payée » de la fiche élève.
+    for (const [minutes, label] of Object.entries(PAID_DURATION_LABELS)) {
+      expect(shortDuration(Number(minutes))).toBe(label);
+    }
+  });
+});
+
+describe("répartition du groupe", () => {
+  const member = (sex: "F" | "M" | null, category: "child" | "adult" | null) => ({
+    sex,
+    category,
+  });
+
+  it("compte filles, garçons, enfants et adultes avec les accords", () => {
+    expect(
+      compositionBreakdown([member("F", "child"), member("F", "child"), member("M", "child")]),
+    ).toBe("2 filles, 1 garçon · 3 enfants");
+    expect(
+      compositionBreakdown([member("F", "adult"), member("M", "child"), member("M", "adult")]),
+    ).toBe("1 fille, 2 garçons · 1 enfant, 2 adultes");
+  });
+
+  it("ne montre que les valeurs renseignées", () => {
+    expect(compositionBreakdown([member(null, "adult"), member(null, null)])).toBe("1 adulte");
+    expect(compositionBreakdown([member("F", null), member(null, null)])).toBe("1 fille");
+    expect(compositionBreakdown([member(null, null)])).toBe("");
+    expect(compositionBreakdown([])).toBe("");
   });
 });
