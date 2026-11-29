@@ -21,7 +21,7 @@ Application de bureau multiplateforme (macOS, Windows, Linux) permettant au resp
 - Saisie des présences et statistiques d'assiduité (feuille d'appel papier uniquement).
 - Module de stages dédié (inscriptions, tarifs).
 - Cours encadrés par plusieurs moniteurs.
-- Génération automatique du planning (solveur).
+- Placement automatique sans validation : le logiciel **propose** des créneaux pour un groupe (§7 bis, v1.3), mais aucun cours n'est créé sans que le responsable l'enregistre lui-même. Pas de solveur externe.
 
 ## 2. Glossaire
 
@@ -51,6 +51,7 @@ Les termes métier sont ceux du code et du modèle de données ; l'interface aff
 | Version de cours hors vigueur | Pastille « N cours changent plus tard dans la saison » / « N cours ont changé » | Après « Appliquer à partir de cette semaine », version d'un cours qui ne s'applique pas à la date de référence du planning habituel. |
 | Amplitude | Heures affichées ; « Le planning s'affiche à partir de / jusqu'à » | Heures de début et de fin de la grille du planning. |
 | Limite de courts | Courts réservés aux cours | Nombre de courts que la saison réserve aux cours (les autres restent aux adhérents) ; au-delà, un avertissement (§7). Vide : pas de contrôle. |
+| Proposition (de créneau) | « Proposer des créneaux » ; « Tous les élèves disponibles » / « 2 élèves indisponibles : … » | Créneau de la semaine type calculé pour un groupe (jour, heure, durée, court, moniteur), classé selon les élèves qui pourraient venir (§7 bis). Choisie, elle pré-remplit « Nouveau cours » ; rien n'est créé sans le responsable. |
 | Période de fermeture | Période de fermeture | Plage de dates sans cours réguliers (vacances scolaires, jours fériés). |
 | Étapes du guidage | Pastilles des onglets du club ; « Avant de construire le planning » ; « Étape suivante : … » | Saison, Courts, Moniteurs, Groupes, Élèves, puis premier cours : ordre de saisie d'une première utilisation (§4.5). |
 | Mode d'emploi du planning | Astuce du panneau ; « Tout le mode d'emploi » / « Masquer le mode d'emploi » ; « Les bases », « Pour aller plus vite » | Aide intégrée au planning (§4.5), à la place de l'ancien aide-mémoire. |
@@ -255,6 +256,31 @@ Dans les fiches (élève, moniteur, court), ces messages s'affichent dans la zon
 
 Un panneau **« Avertissements »** liste tous les conflits de la semaine affichée, avec navigation vers le cours concerné.
 
+## 7 bis. Propositions de créneaux (v1.3)
+
+Pour un groupe, « Proposer des créneaux » calcule les créneaux du **planning habituel** (semaine type) qui conviennent le mieux à ses élèves. Le calcul ne crée rien : choisir une proposition ouvre « Nouveau cours » pré-rempli, que le responsable vérifie et enregistre lui-même (§5.1).
+
+- **Points d'entrée** : bouton « Proposer des créneaux » de l'en-tête de la page du groupe (§8), et bouton du menu « Filtres » de la grille, grisé avec la raison « Choisissez d'abord un groupe » tant que le filtre « Groupe » n'en désigne pas un. Absent en consultation seule (saison terminée).
+- **Données** : plages des élèves du groupe (§3.5) et des moniteurs actifs (§3.3), cours du planning habituel à sa date de référence (aujourd'hui, ramené dans la saison, comme sur la grille), courts actifs, jours affichés et amplitude de la saison, « Courts réservés aux cours » (§3.1).
+- **Durée** : à l'ouverture, la durée payée par la plupart des élèves du groupe (§3.5) ; sans durée majoritaire (aucune renseignée, ou égalité), 1 h. La liste « Durée » de la fenêtre (30 min à 3 h, au pas de 15 min) la change ; les propositions sont recalculées aussitôt.
+- **Recherche** : chaque jour affiché, chaque début au pas de 15 min tel que le cours tienne dans l'amplitude. Un créneau est écarté si :
+  - aucun moniteur actif n'est disponible sur tout le créneau sans avoir déjà un cours qui le chevauche ;
+  - aucun court actif n'est libre ;
+  - le cours porterait les courts occupés en même temps au-delà des « Courts réservés aux cours » (même décompte que le contrôle du §7 : deux cours qui se suivent ne comptent pas ensemble) ;
+  - aucun élève du groupe ne pourrait venir (groupe avec au moins un élève).
+- **Élève indisponible** sur un créneau : hors de ses plages (un élève sans plage est disponible partout), ou déjà en cours sur ce créneau, avec ce groupe ou un autre.
+- **Classement** : nombre d'élèves indisponibles croissant ; puis créneau prioritaire selon la catégorie majoritaire des élèves (catégorie renseignée, sinon proposée d'après la date de naissance, §3.5) : **Enfant** → mercredi et samedi ; **Adulte** → début à 18h ou plus tard (« le soir », constante du code) ; égalité ou aucune catégorie → pas de priorité ; puis heure de début la plus tôt, puis jour de la semaine. Une proposition par jour et heure, avec le premier moniteur puis le premier court libres dans l'ordre des référentiels ; **10 propositions au plus**.
+- **Fenêtre « Proposer des créneaux »** (fenêtre commune) : description « Créneaux du planning habituel pour Mini tennis : … », liste « Durée » et son aide « À l'ouverture : la durée payée par la plupart des élèves, sinon 1 h. », ligne de priorité (« Groupe d'enfants : mercredi et samedi en priorité. », « Groupe d'adultes : le soir (à partir de 18h) en priorité. », place réservée), zone de messages, puis la liste numérotée : « 1. Mercredi 14:00–15:00 · Court 2 · Julie Test », et dessous « Tous les élèves disponibles » ou « 2 élèves indisponibles : Léa Martin, Tom Petit » (noms triés par nom puis prénom). « Fermer » (ou Échap) ne change rien.
+- **Aucune proposition** : la zone de messages donne la raison principale :
+  - « Aucun créneau ne convient : aucun moniteur disponible quand les élèves peuvent venir. Complétez les disponibilités des moniteurs. » ;
+  - « Aucun créneau ne convient : les moniteurs disponibles quand les élèves peuvent venir ont déjà un cours. Déplacez un de ces cours, ou ajoutez des disponibilités à un autre moniteur. » ;
+  - « Aucun créneau ne convient : aucune disponibilité commune, aucun élève n'est disponible sur les jours et heures du planning. » ;
+  - « Aucun créneau ne convient : aucun court libre (courts occupés ou courts réservés aux cours atteints). »
+- **Groupe sans plage** : si aucun élève du groupe n'a de plage, tous les créneaux leur conviennent ; la zone de messages l'indique (« Aucun élève du groupe n'a de disponibilités saisies : tous les créneaux leur conviennent, classés par priorité seulement. »).
+- **Focus** : à l'ouverture, et dès la fin du chargement depuis la page du groupe, sur « Durée » ; à la fermeture, sur le bouton qui l'a ouverte (« Filtres » depuis la grille, le menu s'étant refermé). La fenêtre est ancrée en haut de l'écran : rien ne bouge quand la liste change de longueur.
+- **Choix d'une proposition** : la fenêtre se ferme, le planning passe au planning habituel s'il montrait une semaine précise (depuis la page du groupe, on arrive sur le planning), et « Nouveau cours » s'ouvre pré-rempli (groupe, moniteur, jour, court, début, durée), focus sur le premier champ. Les avertissements du créneau (§7) s'y affichent comme pour toute saisie. Revenir au planning par l'historique ne rouvre pas la proposition.
+- **Performance** : le calcul pour un groupe tient sous la seconde à la volumétrie cible (§11.5).
+
 ## 8. Gestion des référentiels
 
 Écrans de liste + fiche (création, modification, suppression avec confirmation, recherche) pour : courts, moniteurs (dont disponibilités), groupes (dont composition), élèves, périodes de fermeture, saisons, niveaux.
@@ -262,6 +288,7 @@ Un panneau **« Avertissements »** liste tous les conflits de la semaine affich
 Les onglets Saison, Courts, Moniteurs, Groupes et Élèves portent la pastille d'étape du guidage de la première utilisation, et l'accueil « Avant de construire le planning » remplace l'état vide « Aucune saison » (§4.5).
 
 - Composition d'un groupe : ajout d'élèves par recherche ou glisser-déposer depuis la liste des élèves ; affichage de l'effectif (« 3 / 8 », ou « 3 élèves » sans maximum, §3.4), de la répartition et des alertes (âge, effectif, disponibilités, durée payée).
+- **Proposer des créneaux** (v1.3) : l'en-tête de la fiche groupe porte le bouton « Proposer des créneaux » (absent en consultation seule), qui ouvre la fenêtre du §7 bis ; choisir une proposition mène au planning, sur « Nouveau cours » pré-rempli.
 - Fiche groupe : « Élèves au maximum » est vide par défaut et peut le rester (§3.4). La liste des groupes affiche l'icône « Groupe trop plein » seulement quand un maximum est dépassé.
 - **Restitution de la liste des groupes** (L26) : à droite, le compteur « 5 groupes » (« 1 groupe »), ou « 3 sur 5 » quand la recherche ou le filtre écarte des groupes. À côté de la recherche, la liste « Niveau » (« Tous les niveaux » par défaut, puis les niveaux actifs dans l'ordre du référentiel, les niveaux archivés encore portés par un groupe, et « Sans niveau » s'il existe un groupe sans niveau) ne garde que les groupes de ce niveau ; recherche et niveau se combinent. Un choix qui n'est plus proposé (dernier groupe du niveau supprimé) revient à « Tous les niveaux ». Sous le filtre, le décompte par niveau de tous les groupes de la saison, quels que soient la recherche et le filtre : « Mini tennis 3 · Initiation 2 » (ordre du référentiel, « Sans niveau » en dernier, niveaux sans groupe omis). Un groupe sans cours au planning habituel à sa date de référence (aujourd'hui, ramené dans la saison, comme sur la grille) porte le badge « Aucun cours » à côté de son nom ; les cours ponctuels ne comptent pas. Groupes archivés compris partout. L'export Excel des groupes n'est pas modifié.
 - **Disponibilités dans la composition** (§3.5) : un élève est compatible avec le groupe si chaque cours du groupe au planning habituel, à sa date de référence (aujourd'hui, ramené dans la saison, comme sur la grille), tient dans ses plages. Un élève sans plage, ou tout élève d'un groupe sans cours, est compatible.

@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Link } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { useSeason } from "@/app/season";
 import { useToast } from "@/components/feedback/Toast";
 import { ErrorAlert } from "@/components/form/Field";
@@ -50,6 +50,7 @@ import { type LessonFormValues, LessonPanel } from "./components/LessonPanel";
 import { OccurrenceActions } from "./components/OccurrenceActions";
 import { type CandidateLook, type LessonView, PlanningGrid } from "./components/PlanningGrid";
 import { type HelpContext, PlanningHelp } from "./components/PlanningHelp";
+import { ProposalsDialog } from "./components/ProposalsDialog";
 import { type WarningItem, WarningsPanel } from "./components/WarningsPanel";
 import { ModeSelector, WeekNavigator } from "./components/WeekNavigator";
 import {
@@ -130,6 +131,7 @@ import {
   shadedGroupId,
   useInteraction,
 } from "./interaction";
+import { type ProposalChoice, type ProposalSource, proposalSourceOn } from "./proposals";
 import { loadPlanningReferences, type PlanningReferences } from "./references";
 import { PlanningStore, usePlanningSnapshot } from "./store";
 import { useGridGestures } from "./useGridGestures";
@@ -308,6 +310,8 @@ function PlanningWorkspace({ season, refs, store, onReferencesChanged }: Workspa
   const toggleManual = useCallback(() => setManualOpen((open) => !open), []);
   const toast = useToast();
   const [pdfOpen, setPdfOpen] = useState(false);
+  /** Groupe de la fenêtre « Proposer des créneaux » ouverte (§7 bis). */
+  const [proposalsGroupId, setProposalsGroupId] = useState<string | null>(null);
   const [paper, setPaper] = useState<PaperSize>(rememberedPaper);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
@@ -798,6 +802,42 @@ function PlanningWorkspace({ season, refs, store, onReferencesChanged }: Workspa
       });
     },
     [interaction, weekdays, dayStart, dayEnd, readOnly, guardPanel],
+  );
+
+  /**
+   * Proposition choisie (§7 bis) : « Nouveau cours » pré-rempli sur le planning
+   * habituel, où l'on revient si une semaine précise était affichée.
+   */
+  const openProposal = useCallback(
+    (choice: ProposalChoice) => {
+      if (readOnly) return;
+      guardPanel(() => {
+        if (mode.kind !== "type") {
+          rememberedModes.set(season.id, TYPE_MODE);
+          setModeState(TYPE_MODE);
+        }
+        interaction.update({ draft: null });
+        setSelectedId(null);
+        setPanel({ mode: "create", key: Date.now(), initial: { ...choice, note: "" } });
+      });
+    },
+    [interaction, readOnly, guardPanel, mode.kind, season.id],
+  );
+
+  // Arrivée depuis la page d'un groupe, une proposition choisie : elle est
+  // ouverte une fois, puis retirée de l'historique (un retour ne la rouvre pas).
+  const location = useLocation();
+  const navigate = useNavigate();
+  const arrivedProposal = (location.state as { proposal?: ProposalChoice } | null)?.proposal;
+  useEffect(() => {
+    if (!arrivedProposal) return;
+    openProposal(arrivedProposal);
+    navigate(".", { replace: true, state: null });
+  }, [arrivedProposal, openProposal, navigate]);
+
+  const proposalSource: ProposalSource = useMemo(
+    () => proposalSourceOn(refs, lessons, season, today),
+    [refs, lessons, season, today],
   );
 
   const undo = useCallback(() => {
@@ -1371,6 +1411,7 @@ function PlanningWorkspace({ season, refs, store, onReferencesChanged }: Workspa
             instructors={filterOptions.instructors}
             courts={filterOptions.courts}
             groups={filterOptions.groups}
+            onPropose={readOnly ? undefined : setProposalsGroupId}
           />
           <Legend entries={legendEntries} interaction={interaction} readOnly={readOnly} />
           <SeasonSelector compact />
@@ -1442,6 +1483,17 @@ function PlanningWorkspace({ season, refs, store, onReferencesChanged }: Workspa
         groupName={(id) => (id ? (groupsById.get(id)?.name ?? "cours") : "cours")}
       />
       {discardConfirmation}
+      <ProposalsDialog
+        open={proposalsGroupId !== null}
+        onOpenChange={(open) => !open && setProposalsGroupId(null)}
+        groupId={proposalsGroupId ?? ""}
+        groupName={(proposalsGroupId && groupsById.get(proposalsGroupId)?.name) || "le groupe"}
+        source={proposalSource}
+        onChoose={(choice) => {
+          setProposalsGroupId(null);
+          openProposal(choice);
+        }}
+      />
       <PdfPreviewDialog
         job={pdfJob}
         onClose={() => setPdfOpen(false)}

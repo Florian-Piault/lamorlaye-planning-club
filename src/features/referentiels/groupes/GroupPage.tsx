@@ -12,6 +12,7 @@ import {
   ClipboardPaste,
   GripVertical,
   Plus,
+  Sparkles,
   TriangleAlert,
   UserMinus,
   UserPlus,
@@ -58,6 +59,7 @@ import {
   updateGroup,
 } from "@/db/repositories/groups";
 import { listLevels } from "@/db/repositories/levels";
+import { loadPlanningState } from "@/db/repositories/planning";
 import {
   listSeasonStudentAvailabilities,
   listStudentIdentities,
@@ -70,6 +72,9 @@ import { homonymKeys, nameKey, studentDetails } from "@/domain/duplicates";
 import { ageOn, describeGroupSize, groupAlerts, isInAgeRange } from "@/domain/groups";
 import { filterAndSort } from "@/domain/search";
 import { formatContactPhone, splitFullName } from "@/domain/students";
+import { ProposalsDialog } from "@/features/planning/components/ProposalsDialog";
+import { type ProposalSource, proposalSourceOn } from "@/features/planning/proposals";
+import { loadPlanningReferences } from "@/features/planning/references";
 import { errorMessage, useLoader } from "@/hooks/useLoader";
 import { cn } from "@/lib/utils";
 import { DeleteAction } from "../components/DeleteAction";
@@ -227,6 +232,21 @@ export function GroupPage() {
   }, [addStudents, ready]);
   const [error, setError] = useState<string | null>(null);
   const [dragged, setDragged] = useState<string | null>(null);
+  // « Proposer des créneaux » (§7 bis) : référentiels et planning habituel lus à l'ouverture.
+  const [proposalsOpen, setProposalsOpen] = useState(false);
+  const [proposalSource, setProposalSource] = useState<ProposalSource | null>(null);
+  const openProposals = () => {
+    setProposalSource(null);
+    setProposalsOpen(true);
+    Promise.all([loadPlanningReferences(db, season.id), loadPlanningState(db, season.id)]).then(
+      ([refs, state]) =>
+        setProposalSource(proposalSourceOn(refs, state.lessons, season, todayInParis())),
+      (e: unknown) => {
+        setProposalsOpen(false);
+        setError(errorMessage(e));
+      },
+    );
+  };
 
   // Résultats superposés : refermés par un clic en dehors (ou Échap), sans décaler la composition.
   useEffect(() => {
@@ -399,7 +419,11 @@ export function GroupPage() {
         <h2 className="font-semibold text-lg">{group.name}</h2>
         <StatusBadge active={group.active} />
         {!readOnly && (
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
+            <Button type="button" variant="outline" onClick={openProposals}>
+              <Sparkles aria-hidden />
+              Proposer des créneaux
+            </Button>
             <DeleteAction
               showLabel
               name={group.name}
@@ -782,6 +806,15 @@ export function GroupPage() {
         }}
         // Retour à la fiche du groupe, prête pour l'élève suivant.
         onClosed={focusSearch}
+      />
+      <ProposalsDialog
+        open={proposalsOpen}
+        onOpenChange={setProposalsOpen}
+        groupId={group.id}
+        groupName={group.name}
+        source={proposalSource}
+        // « Nouveau cours » pré-rempli, au planning habituel.
+        onChoose={(proposal) => navigate("/planning", { state: { proposal } })}
       />
     </div>
   );
