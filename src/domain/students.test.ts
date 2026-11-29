@@ -3,6 +3,8 @@ import {
   contactPhone,
   formatContactPhone,
   hasContactPhone,
+  matchesStudentFilters,
+  proposeCategory,
   splitFullName,
   suggestLevel,
 } from "./students";
@@ -40,6 +42,67 @@ describe("niveau proposé depuis les groupes", () => {
     expect(suggestLevel(["g1"], groups)).toBeNull();
     expect(suggestLevel([], groups)).toBeNull();
     expect(suggestLevel(["inconnu"], groups)).toBeNull();
+  });
+});
+
+describe("catégorie proposée", () => {
+  it("propose Enfant avant 18 ans au début de la saison, Adulte ensuite", () => {
+    expect(proposeCategory("2017-05-04", "2026-09-01")).toBe("child");
+    // 18 ans la veille du début de saison : adulte ; le lendemain : encore enfant.
+    expect(proposeCategory("2008-08-31", "2026-09-01")).toBe("adult");
+    expect(proposeCategory("2008-09-01", "2026-09-01")).toBe("adult");
+    expect(proposeCategory("2008-09-02", "2026-09-01")).toBe("child");
+    expect(proposeCategory("1980-01-01", "2026-09-01")).toBe("adult");
+  });
+
+  it("ne propose rien sans date de naissance valide", () => {
+    expect(proposeCategory("", "2026-09-01")).toBeNull();
+    expect(proposeCategory(null, "2026-09-01")).toBeNull();
+    expect(proposeCategory("2017-02-30", "2026-09-01")).toBeNull();
+  });
+});
+
+describe("filtres Catégorie et Durée payée", () => {
+  const galaxie = [{ id: "g-vert" }];
+  // Dans l'ordre : adulte en 1h30 du groupe, sans plage ; enfant en 1h hors groupe, sans plage ;
+  // non renseigné du groupe, avec plages ; adulte en 1h30 hors groupe, avec plages.
+  const students: Parameters<typeof matchesStudentFilters>[0][] = [
+    { category: "adult", paidMinutes: 90, hasAvailabilities: false, groups: galaxie },
+    { category: "child", paidMinutes: 60, hasAvailabilities: false, groups: [] },
+    { category: null, paidMinutes: null, hasAvailabilities: true, groups: galaxie },
+    { category: "adult", paidMinutes: 90, hasAvailabilities: true, groups: [] },
+  ];
+  const none = { category: "", paidMinutes: "", groupId: "", missingOnly: false } as const;
+  type Filters = Parameters<typeof matchesStudentFilters>[1];
+  const pass = (filters: Partial<Filters>) =>
+    students.map((s) => matchesStudentFilters(s, { ...none, ...filters }));
+
+  it("laisse tout passer sans filtre", () => {
+    expect(pass({})).toEqual([true, true, true, true]);
+  });
+
+  it("filtre sur une valeur ou sur l'absence de valeur", () => {
+    expect(pass({ category: "adult" })).toEqual([true, false, false, true]);
+    expect(pass({ paidMinutes: "60" })).toEqual([false, true, false, false]);
+    expect(pass({ category: "none" })).toEqual([false, false, true, false]);
+    expect(pass({ paidMinutes: "none" })).toEqual([false, false, true, false]);
+  });
+
+  it("combine les deux filtres", () => {
+    expect(pass({ category: "adult", paidMinutes: "90" })).toEqual([true, false, false, true]);
+    expect(pass({ category: "adult", paidMinutes: "60" })).toEqual([false, false, false, false]);
+  });
+
+  it("se combine avec le groupe et « Disponibilités non renseignées »", () => {
+    expect(pass({ category: "adult", groupId: "g-vert" })).toEqual([true, false, false, false]);
+    expect(pass({ paidMinutes: "90", missingOnly: true })).toEqual([true, false, false, false]);
+    expect(pass({ category: "none", groupId: "g-vert", missingOnly: true })).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
+    expect(pass({ groupId: "g-vert", missingOnly: true })).toEqual([true, false, false, false]);
   });
 });
 

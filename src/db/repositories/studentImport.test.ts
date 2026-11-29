@@ -231,6 +231,9 @@ describe("import d'élèves en base", () => {
       email: null,
       guardianName: null,
       guardianPhone: null,
+      sex: null,
+      category: null,
+      paidMinutes: null,
     });
     const csv = [
       "Nom;Prénom;Téléphone;Date de naissance;Groupe",

@@ -24,6 +24,9 @@ function student(extra: Partial<Student> = {}): Student {
     email: null,
     guardianName: null,
     guardianPhone: null,
+    sex: null,
+    category: null,
+    paidMinutes: null,
     createdAt: T,
     updatedAt: T,
     ...extra,
@@ -112,6 +115,9 @@ describe("export des données", () => {
         seasonId: "s2",
         guardianName: "Paul Éluard",
         guardianPhone: "0611111111",
+        sex: "F",
+        category: "adult",
+        paidMinutes: 60,
       }),
       season: season("2027-2028", "2027-09-01", "active"),
       levelLabel: "Galaxie vert",
@@ -140,7 +146,16 @@ describe("export des données", () => {
       ["2027-2028", "en cours"],
     ]);
     expect(document.saisons[0]?.fiche.responsableLégal).toBeNull();
+    // Sexe, catégorie et durée payée : libellés, ou null s'ils ne sont pas renseignés.
+    expect(document.saisons[0]?.fiche).toMatchObject({
+      sexe: null,
+      catégorie: null,
+      duréePayée: null,
+    });
     expect(document.saisons[1]?.fiche).toMatchObject({
+      sexe: "Fille",
+      catégorie: "Adulte",
+      duréePayée: "1h",
       niveau: "Galaxie vert",
       responsableLégal: { nom: "Paul Éluard", téléphone: "0611111111" },
     });

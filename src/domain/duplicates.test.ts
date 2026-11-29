@@ -141,6 +141,7 @@ describe("doublons d'élève", () => {
       email: "",
       guardianName: "",
       guardianPhone: "",
+      sex: "",
     };
     expect(
       reuseDetails(values, {
@@ -153,6 +154,7 @@ describe("doublons d'élève", () => {
         guardianPhone: "06 55",
         levelId: "lvl",
         fftRanking: "30/2",
+        sex: null,
       }),
     ).toEqual({
       ...values,
@@ -163,6 +165,38 @@ describe("doublons d'élève", () => {
       levelId: "lvl",
       fftRanking: "30/2",
     });
+  });
+
+  it("reprend le sexe, mais ni la catégorie ni la durée payée", () => {
+    const values = {
+      lastName: "Martin",
+      firstName: "Léa",
+      phone: "",
+      birthDate: "",
+      levelId: "",
+      fftRanking: "",
+      email: "",
+      guardianName: "",
+      guardianPhone: "",
+      sex: "",
+      category: "",
+      paidMinutes: "",
+    };
+    expect(
+      reuseDetails(values, {
+        ...candidate({ id: "old", ...past }),
+        phone: null,
+        email: null,
+        birthDate: null,
+        guardianName: null,
+        guardianPhone: null,
+        levelId: null,
+        fftRanking: null,
+        sex: "F",
+        // Champs de la fiche source jamais repris : ils changent d'une saison à l'autre.
+        ...{ category: "child", paidMinutes: 90 },
+      }),
+    ).toEqual({ ...values, sex: "F" });
   });
 });
 

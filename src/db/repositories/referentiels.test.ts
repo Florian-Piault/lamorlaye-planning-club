@@ -39,6 +39,7 @@ import { deleteLevel, getLevelUsage, listLevels } from "./levels";
 import {
   createStudent,
   deleteStudent,
+  getStudent,
   getStudentAvailabilities,
   getStudentGroupIds,
   listStudents,
@@ -67,6 +68,9 @@ const student = (
   email: null,
   guardianName: null,
   guardianPhone: null,
+  sex: null,
+  category: null,
+  paidMinutes: null,
   ...extra,
 });
 
@@ -306,6 +310,36 @@ describe("référentiels de la saison", () => {
       expect(list[0]).toMatchObject({ fftRanking: "30/2" });
       expect(list[0]?.groups.map((g) => g.name)).toEqual(["Groupe 3"]);
       expect(await getStudentGroupIds(db, id)).toEqual([g3]);
+    });
+
+    it("enregistre, relit et efface sexe, catégorie et durée payée", async () => {
+      const id = await createStudent(
+        db,
+        seasonId,
+        student("Martin", "Léa", { sex: "F", category: "adult", paidMinutes: 90 }),
+      );
+      expect(await getStudent(db, id)).toMatchObject({
+        sex: "F",
+        category: "adult",
+        paidMinutes: 90,
+      });
+      await updateStudent(
+        db,
+        id,
+        student("Martin", "Léa", { sex: "M", category: "child", paidMinutes: 60 }),
+        [],
+      );
+      expect((await listStudents(db, seasonId))[0]).toMatchObject({
+        sex: "M",
+        category: "child",
+        paidMinutes: 60,
+      });
+      await updateStudent(db, id, student("Martin", "Léa"), []);
+      expect(await getStudent(db, id)).toMatchObject({
+        sex: null,
+        category: null,
+        paidMinutes: null,
+      });
     });
 
     it("n'enregistre rien si l'inscription dans un groupe échoue", async () => {

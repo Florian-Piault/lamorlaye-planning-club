@@ -28,6 +28,7 @@ const SINCE_V1_0 = [
   "0006_student_availabilities",
   "0007_season_lesson_courts_max",
   "0008_club_levels_optional_max_size",
+  "0009_student_sex_category_paid_minutes",
 ];
 
 let driver: SqlDriver | undefined;
@@ -101,6 +102,18 @@ async function v1Database(archived: SqlStatement[] = []): Promise<SqlDriver> {
 
 const dump = (d: SqlDriver, table: string) => d.query(`SELECT * FROM ${table} ORDER BY id`);
 
+/** Noms des colonnes d'une table. */
+async function columnsOf(d: SqlDriver, table: string): Promise<string[]> {
+  return (await d.query(`PRAGMA table_info(${table})`)).map(([, name]) => String(name));
+}
+
+/**
+ * Contenu d'une table limité à des colonnes données : compare une table avant
+ * et après des migrations qui lui ajoutent des colonnes.
+ */
+const dumpColumns = (d: SqlDriver, table: string, columns: readonly string[]) =>
+  d.query(`SELECT ${columns.map((c) => `"${c}"`).join(", ")} FROM ${table} ORDER BY id`);
+
 describe("migrations embarquées", () => {
   it("comprennent tous les fichiers de src/db/migrations, dans l'ordre", () => {
     // Liste lue sur le disque à chaque exécution : si elle diffère, `migrate.ts`
@@ -119,18 +132,20 @@ describe("migration 0005 : téléphone de l'élève facultatif", () => {
   it("migre une base v1.0 sans perte", async () => {
     const d = await v1Database();
     driver = d;
+    const studentColumns = await columnsOf(d, "students");
     const before = {
       students: await dump(d, "students"),
       memberships: await dump(d, "group_students"),
     };
     expect(before.memberships).toHaveLength(3);
     expect(await pendingMigrations(d)).toEqual(SINCE_V1_0);
+    expect(SINCE_V1_0).toContain("0005_student_phone_optional");
 
     expect(await migrate(d)).toEqual(SINCE_V1_0);
     expect(await pendingMigrations(d)).toEqual([]);
 
     // Mêmes élèves, mêmes valeurs (horodatages compris), même composition des groupes.
-    expect(await dump(d, "students")).toEqual(before.students);
+    expect(await dumpColumns(d, "students", studentColumns)).toEqual(before.students);
     expect(await dump(d, "group_students")).toEqual(before.memberships);
     expect(await d.query("PRAGMA foreign_key_check")).toEqual([]);
     expect(await d.query("PRAGMA integrity_check")).toEqual([["ok"]]);
@@ -281,6 +296,8 @@ describe("migration 0006 : disponibilités des élèves", () => {
   it("ajoute la table sans toucher aux élèves ni aux groupes", async () => {
     const d = await v1_1Database();
     driver = d;
+    // Colonnes d'origine : 0009 en ajoute d'autres, vides.
+    const studentColumns = await columnsOf(d, "students");
     const before = {
       students: await dump(d, "students"),
       memberships: await dump(d, "group_students"),
@@ -289,8 +306,9 @@ describe("migration 0006 : disponibilités des élèves", () => {
       "0006_student_availabilities",
       "0007_season_lesson_courts_max",
       "0008_club_levels_optional_max_size",
+      "0009_student_sex_category_paid_minutes",
     ]);
-    expect(await dump(d, "students")).toEqual(before.students);
+    expect(await dumpColumns(d, "students", studentColumns)).toEqual(before.students);
     expect(await dump(d, "group_students")).toEqual(before.memberships);
     expect(await d.query("SELECT count(*) FROM student_availabilities")).toEqual([[0]]);
     const references = await d.query("PRAGMA foreign_key_list(student_availabilities)");
@@ -386,6 +404,7 @@ describe("migration 0007 : courts réservés aux cours", () => {
     expect(await migrate(d)).toEqual([
       "0007_season_lesson_courts_max",
       "0008_club_levels_optional_max_size",
+      "0009_student_sex_category_paid_minutes",
     ]);
     expect(
       await d.query("SELECT id, name, status, displayed_days FROM seasons ORDER BY id"),
@@ -491,7 +510,13 @@ describe("migration 0008 : niveaux du club et effectif maximum facultatif", () =
     const triggersBefore = await schemaOf("trigger");
     const indexesBefore = await schemaOf("index");
 
-    expect(await migrate(d)).toEqual([TAG]);
+    // 0008 seule : les migrations suivantes (0009) ajoutent des colonnes à `students`.
+    expect(
+      await migrate(
+        d,
+        bundledMigrations.filter((m) => m.tag <= TAG),
+      ),
+    ).toEqual([TAG]);
 
     for (const table of TABLES) expect(await dump(d, table)).toEqual(before.get(table));
     expect(await d.query("PRAGMA foreign_key_check")).toEqual([]);
@@ -640,5 +665,100 @@ describe("migration 0008 : niveaux du club et effectif maximum facultatif", () =
       ["e3d70fa6-39a5-4790-9398-b76b61b5c84f", "Entraînement"],
       ["own", "initiation"],
     ]);
+  });
+});
+
+describe("migration 0009 : sexe, catégorie et durée payée de l'élève", () => {
+  /** Base v1.3 (migrations 0000 à 0008) remplie, avant la mise à jour. */
+  async function v1_3Database(): Promise<SqlDriver> {
+    const d = await v1Database();
+    await migrate(
+      d,
+      bundledMigrations.filter((m) => m.tag < "0009"),
+    );
+    await d.run(
+      `INSERT INTO student_availabilities (id, student_id, weekday, start_time, end_time)
+       VALUES ('p3', 'e3', 3, '14:00', '18:00')`,
+    );
+    return d;
+  }
+
+  /** Déclencheurs de la base (lecture seule des saisons archivées). */
+  const triggers = (d: SqlDriver) =>
+    d.query("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' ORDER BY name");
+
+  it("ajoute trois colonnes vides sans toucher aux élèves, à leurs groupes ni à leurs plages", async () => {
+    const d = await v1_3Database();
+    driver = d;
+    const studentColumns = await columnsOf(d, "students");
+    const before = {
+      students: await dump(d, "students"),
+      memberships: await dump(d, "group_students"),
+      availabilities: await dump(d, "student_availabilities"),
+      triggers: await triggers(d),
+    };
+    expect(before.memberships).toHaveLength(3);
+    expect(before.availabilities).toHaveLength(1);
+    expect(before.triggers.map(([name]) => name)).toContain("students_archived_update");
+
+    expect(await migrate(d)).toEqual(["0009_student_sex_category_paid_minutes"]);
+
+    expect(await dumpColumns(d, "students", studentColumns)).toEqual(before.students);
+    expect(await dump(d, "group_students")).toEqual(before.memberships);
+    expect(await dump(d, "student_availabilities")).toEqual(before.availabilities);
+    expect(await triggers(d)).toEqual(before.triggers);
+    expect(await d.query("SELECT sex, category, paid_minutes FROM students")).toEqual([
+      [null, null, null],
+      [null, null, null],
+      [null, null, null],
+    ]);
+    const added = (await d.query("PRAGMA table_info(students)"))
+      .filter(([, name]) => ["sex", "category", "paid_minutes"].includes(String(name)))
+      .map(([, name, type, notNull]) => [name, type, notNull]);
+    expect(added).toEqual([
+      ["sex", "TEXT", 0],
+      ["category", "TEXT", 0],
+      ["paid_minutes", "INTEGER", 0],
+    ]);
+    expect(await d.query("PRAGMA foreign_key_check")).toEqual([]);
+    expect(await d.query("PRAGMA integrity_check")).toEqual([["ok"]]);
+  });
+
+  it("n'accepte que F/M, enfant/adulte et 60/90 minutes, ou une valeur vide", async () => {
+    const d = await v1_3Database();
+    driver = d;
+    await migrate(d);
+    const set = (column: string, value: string) =>
+      d.run(`UPDATE students SET ${column} = ${value} WHERE id = 'e3'`);
+    const values = () =>
+      d.query("SELECT sex, category, paid_minutes FROM students WHERE id = 'e3'");
+
+    await expect(set("sex", "'X'")).rejects.toThrow(/students_sex_check/);
+    await expect(set("sex", "'f'")).rejects.toThrow(/students_sex_check/);
+    await expect(set("category", "'teen'")).rejects.toThrow(/students_category_check/);
+    await expect(set("paid_minutes", "120")).rejects.toThrow(/students_paid_minutes_check/);
+    await expect(set("paid_minutes", "45")).rejects.toThrow(/students_paid_minutes_check/);
+
+    await set("sex", "'F'");
+    await set("category", "'adult'");
+    await set("paid_minutes", "90");
+    expect(await values()).toEqual([["F", "adult", 90]]);
+    await set("sex", "'M'");
+    await set("category", "'child'");
+    await set("paid_minutes", "60");
+    expect(await values()).toEqual([["M", "child", 60]]);
+    await set("sex", "NULL");
+    await set("category", "NULL");
+    await set("paid_minutes", "NULL");
+    expect(await values()).toEqual([[null, null, null]]);
+  });
+
+  it("garde la lecture seule des saisons archivées sur les nouvelles colonnes", async () => {
+    const d = await v1_3Database();
+    driver = d;
+    await migrate(d);
+    await expect(d.run("UPDATE students SET sex = 'F' WHERE id = 'e1'")).rejects.toThrow(
+      /Saison archivée : lecture seule\./,
+    );
   });
 });

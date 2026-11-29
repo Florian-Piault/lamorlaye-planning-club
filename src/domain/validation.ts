@@ -6,6 +6,7 @@
  * vides convertis en `null`, nombres convertis.
  */
 import { z } from "zod";
+import { type PaidDuration, paidDurations, studentCategories, studentSexes } from "@/db/schema";
 import { HEX_COLOR, normalizeColor } from "./colors";
 import { hasContactPhone, MISSING_PHONE_MESSAGE } from "./students";
 import { isValidDate, isValidTime } from "./time";
@@ -54,6 +55,16 @@ const optionalInteger = (min: number, max: number, message: string) =>
     .transform((v) => (v === "" ? null : Number(v)));
 
 const optionalId = z.string().transform((v) => (v === "" ? null : v));
+
+/** Choix facultatif d'une liste (`""` : non renseigné, enregistré `null`). */
+const optionalChoice = <const T extends readonly [string, ...string[]]>(
+  values: T,
+  message: string,
+) =>
+  z
+    .string()
+    .refine((v) => v === "" || values.includes(v), message)
+    .transform((v) => (v === "" ? null : (v as T[number])));
 
 export const seasonSchema = z
   .object({
@@ -149,6 +160,12 @@ export const studentSchema = z
     email: optionalEmail,
     guardianName: optionalText,
     guardianPhone: optionalPhone,
+    sex: optionalChoice(studentSexes, "Sexe invalide."),
+    category: optionalChoice(studentCategories, "Catégorie invalide."),
+    paidMinutes: z
+      .string()
+      .refine((v) => v === "" || paidDurations.some((d) => `${d}` === v), "Durée invalide.")
+      .transform((v) => (v === "" ? null : (Number(v) as PaidDuration))),
   })
   .superRefine(
     (value, ctx) => {

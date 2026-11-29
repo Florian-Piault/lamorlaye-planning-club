@@ -25,11 +25,19 @@ import {
   listStudents,
   type StudentListItem,
 } from "@/db/repositories/students";
+import { paidDurations, studentCategories } from "@/db/schema";
 import type { WeeklySlot } from "@/domain/availability";
 import { studentDetails } from "@/domain/duplicates";
 import { ageOn } from "@/domain/groups";
 import { filterAndSort } from "@/domain/search";
-import { formatContactPhone } from "@/domain/students";
+import {
+  CATEGORY_LABELS,
+  type CategoryFilter,
+  formatContactPhone,
+  matchesStudentFilters,
+  PAID_DURATION_LABELS,
+  type PaidDurationFilter,
+} from "@/domain/students";
 import { formatDate } from "@/domain/time";
 import { StudentPrivacyDialog } from "@/features/rgpd/StudentPrivacyDialog";
 import { useListState } from "@/hooks/useListState";
@@ -39,7 +47,7 @@ import { type AvailabilitySeries, AvailabilitySeriesDialog } from "./Availabilit
 import { newStudentEditing, StudentDialog, type StudentEditing } from "./StudentDialog";
 import { startSeries } from "./series";
 
-type SortKey = "name" | "age" | "level" | "ranking" | "groups";
+type SortKey = "name" | "age" | "category" | "level" | "paid" | "ranking" | "groups";
 
 export function StudentsTab() {
   const { db } = useDatabase();
@@ -66,6 +74,9 @@ export function StudentsTab() {
   const [missingOnly, setMissingOnly] = useState(false);
   /** Filtre « Groupe » : identifiant du groupe, ou "" pour tous. */
   const [groupId, setGroupId] = useState("");
+  /** Filtres « Catégorie » et « Durée payée » : "" pour tous, "none" pour non renseignée. */
+  const [category, setCategory] = useState<CategoryFilter>("");
+  const [paidMinutes, setPaidMinutes] = useState<PaidDurationFilter>("");
   /** Lecture des plages avant l'ouverture de la série (bouton grisé, pas de double lancement). */
   const [launching, setLaunching] = useState(false);
   const [availabilitySeries, setAvailabilitySeries] = useState<AvailabilitySeries | null>(null);
@@ -83,10 +94,8 @@ export function StudentsTab() {
   const rows = useMemo(
     () =>
       filterAndSort(
-        (data?.students ?? []).filter(
-          (s) =>
-            (!missingOnly || !s.hasAvailabilities) &&
-            (groupId === "" || s.groups.some((g) => g.id === groupId)),
+        (data?.students ?? []).filter((s) =>
+          matchesStudentFilters(s, { category, paidMinutes, groupId, missingOnly }),
         ),
         {
           query,
@@ -109,8 +118,12 @@ export function StudentsTab() {
               case "age":
                 // Tri par âge : du plus jeune au plus âgé.
                 return s.birthDate ? -Date.parse(s.birthDate) : null;
+              case "category":
+                return s.category ? CATEGORY_LABELS[s.category] : null;
               case "level":
                 return s.levelId ? (levelOrder.get(s.levelId) ?? null) : null;
+              case "paid":
+                return s.paidMinutes;
               case "ranking":
                 return s.fftRanking;
               case "groups":
@@ -119,7 +132,7 @@ export function StudentsTab() {
           },
         },
       ),
-    [data, query, sort, levelOrder, missingOnly, groupId],
+    [data, query, sort, levelOrder, missingOnly, groupId, category, paidMinutes],
   );
 
   /** Saisie en série sur la liste telle qu'elle est filtrée et triée à cet instant. */
@@ -154,6 +167,36 @@ export function StudentsTab() {
                   {group.name}
                 </option>
               ))}
+            </Select>
+          </Label>
+          <Label className="font-normal">
+            Catégorie
+            <Select
+              value={category}
+              onChange={(e) => setCategory(e.target.value as CategoryFilter)}
+            >
+              <option value="">Toutes</option>
+              {studentCategories.map((c) => (
+                <option key={c} value={c}>
+                  {CATEGORY_LABELS[c]}
+                </option>
+              ))}
+              <option value="none">Non renseignée</option>
+            </Select>
+          </Label>
+          <Label className="font-normal">
+            Durée payée
+            <Select
+              value={paidMinutes}
+              onChange={(e) => setPaidMinutes(e.target.value as PaidDurationFilter)}
+            >
+              <option value="">Toutes</option>
+              {paidDurations.map((minutes) => (
+                <option key={minutes} value={`${minutes}`}>
+                  {PAID_DURATION_LABELS[minutes]}
+                </option>
+              ))}
+              <option value="none">Non renseignée</option>
             </Select>
           </Label>
           <Checkbox
@@ -210,8 +253,14 @@ export function StudentsTab() {
             <SortableHead sortKey="age" sort={sort} onSort={onSort}>
               Naissance
             </SortableHead>
+            <SortableHead sortKey="category" sort={sort} onSort={onSort}>
+              Catégorie
+            </SortableHead>
             <SortableHead sortKey="level" sort={sort} onSort={onSort}>
               Niveau
+            </SortableHead>
+            <SortableHead sortKey="paid" sort={sort} onSort={onSort}>
+              Durée payée
             </SortableHead>
             <SortableHead sortKey="ranking" sort={sort} onSort={onSort}>
               Classement
@@ -228,7 +277,7 @@ export function StudentsTab() {
         </TableHeader>
         <TableBody>
           {rows.length === 0 && (
-            <EmptyRow colSpan={8}>
+            <EmptyRow colSpan={10}>
               {students.length === 0 ? "Aucun élève pour le moment." : "Aucun résultat."}
             </EmptyRow>
           )}
@@ -322,7 +371,11 @@ const StudentRow = memo(function StudentRow({
           ? `${formatDate(student.birthDate)} (${ageOn(student.birthDate, seasonStart)} ans)`
           : "—"}
       </TableCell>
+      <TableCell>{student.category ? CATEGORY_LABELS[student.category] : "—"}</TableCell>
       <TableCell>{student.levelLabel ?? "—"}</TableCell>
+      <TableCell className="whitespace-nowrap">
+        {student.paidMinutes ? PAID_DURATION_LABELS[student.paidMinutes] : "—"}
+      </TableCell>
       <TableCell>{student.fftRanking ?? "—"}</TableCell>
       <TableCell className="whitespace-nowrap">{formatContactPhone(student)}</TableCell>
       <TableCell>

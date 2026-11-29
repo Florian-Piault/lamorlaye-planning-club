@@ -44,13 +44,17 @@ function listedNames(page: Page): Locator {
   return page.getByRole("table", { name: "Élèves" }).getByRole("button", { name: /^Test / });
 }
 
-/** Cellule « Disponibilités » de la ligne d'un élève. */
+/**
+ * Cellule « Disponibilités » de la ligne d'un élève, désignée par son en-tête
+ * (même rang que l'en-tête « Disponibilités »), pas par sa position.
+ */
 function availabilityCell(page: Page, name: string): Locator {
   return page
     .getByRole("row")
     .filter({ has: page.getByRole("button", { name, exact: true }) })
-    .getByRole("cell")
-    .nth(6);
+    .locator(
+      "xpath=td[count(ancestor::table//th[normalize-space()='Disponibilités']/preceding-sibling::th) + 1]",
+    );
 }
 
 function missingFilter(page: Page): Locator {

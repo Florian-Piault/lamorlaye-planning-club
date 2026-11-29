@@ -95,6 +95,9 @@ const snapshot: SeasonSnapshot = {
       email: null,
       guardianName: null,
       guardianPhone: null,
+      sex: "F",
+      category: "child",
+      paidMinutes: 90,
       ...stamps,
     },
   ],
@@ -155,6 +158,8 @@ describe("planSeasonDuplication", () => {
     expect(plan.instructors[0]).toMatchObject({ id: "n2", seasonId: "s2", initials: "JM" });
     expect(plan.groups[0]).toMatchObject({ id: "n3", seasonId: "s2", levelId: "niveau" });
     expect(plan.students[0]).toMatchObject({ id: "n4", seasonId: "s2", firstName: "Léa" });
+    // Sexe, catégorie et durée payée suivent l'élève.
+    expect(plan.students[0]).toMatchObject({ sex: "F", category: "child", paidMinutes: 90 });
   });
 
   it("réécrit les références et ignore celles hors de la saison d'origine", () => {
