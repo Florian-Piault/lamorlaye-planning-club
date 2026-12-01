@@ -9,7 +9,7 @@ import { useDatabase } from "@/db/DatabaseProvider";
 import { replaceStudentAvailabilities, type StudentListItem } from "@/db/repositories/students";
 import type { WeeklySlot } from "@/domain/availability";
 import { errorMessage } from "@/hooks/useLoader";
-import { ariaShortcut, detectPlatform, shortcutLabel } from "@/lib/keys";
+import { ariaShortcut, shortcutLabel } from "@/lib/keys";
 import { StudentAvailabilitySection } from "./StudentAvailabilitySection";
 import { slotKeys } from "./StudentForm";
 import {
@@ -168,7 +168,8 @@ function SeriesStep({
     }
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const mod = detectPlatform() === "mac" ? event.metaKey : event.ctrlKey;
+    // Cmd ou Ctrl, comme le planning : la touche ne dépend pas du système annoncé.
+    const mod = event.metaKey || event.ctrlKey;
     if (event.key !== "Enter" || !mod || event.defaultPrevented) return;
     event.preventDefault();
     void save();
