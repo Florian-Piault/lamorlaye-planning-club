@@ -163,6 +163,14 @@ Club de démonstration minimal : saison 2026-2027 (lundi → samedi, 8h–22h), 
 | 10.7 | **Saison suivante et RGPD** : dupliquer la saison : dans la nouvelle, les trois élèves gardent leurs horaires ; dans l'ancienne (terminée), leur fiche les montre sans pouvoir les modifier. Exporter les données personnelles d'un des élèves (dialogue « Enregistrer sous ») : le fichier contient ses « disponibilités » pour chaque saison. | | | |
 | 10.8 | **Lecteur d'écran** (VoiceOver, Narrateur, Orca) dans la saisie en série : le nom de l'élève et « élève n / N » sont annoncés à chaque élève, le premier compris ; une erreur d'écriture est lue. | | | |
 
+## 11. Retours du club
+
+> La migration des niveaux et de la table des groupes (L24) est vérifiée sous sql.js (`src/db/migrations.test.ts`, voir `docs/TRACABILITE-V1.3.md`). Cette liste la refait sur la base SQLite de l'application installée.
+
+| # | Vérification | macOS | Windows | Linux |
+|---|---|---|---|---|
+| 11.1 ⟳ | **Mise à jour par-dessus la 1.2** contenant une saison terminée et une saison en cours, avec groupes, élèves (dont un au niveau « Galaxie vert »), cours, séances annulées et cours ponctuels : une sauvegarde `…_avant-migration.db` apparaît ; *Réglages* › *Migrations appliquées au démarrage* liste `0008_club_levels_optional_max_size` ; groupes, effectifs (« 3 / 8 »), cours et exceptions inchangés dans les deux saisons ; l'onglet *Niveaux* commence par Baby tennis, Mini tennis, Initiation, Perfectionnement, Entraînement, « Galaxie vert » y est archivé et les niveaux inutilisés ont disparu ; la saison terminée reste en lecture seule. Vider « Élèves au maximum » d'un groupe : « N élèves » partout, plus d'alerte d'effectif ; sa feuille d'appel garde 2 lignes vierges. | | | |
+
 ## Critères de sortie
 
 - Aucune anomalie **bloquante** (perte de données, application qui ne démarre pas, sauvegarde ou restauration impossible) ni **majeure** (geste principal du planning inutilisable sur un moteur, PDF faux) ouverte.

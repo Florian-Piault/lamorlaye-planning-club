@@ -77,6 +77,7 @@ beforeEach(async () => {
       displayStartTime: "08:00",
       displayEndTime: "22:00",
       displayedDays: [1, 2, 3, 4, 5, 6, 7],
+      lessonCourtsMax: null,
     })
   ).season;
 });
@@ -106,6 +107,9 @@ const studentInput = {
   email: null,
   guardianName: null,
   guardianPhone: null,
+  sex: null,
+  category: null,
+  paidMinutes: null,
 };
 
 const groupInput = {
@@ -127,6 +131,7 @@ describe("saison archivée en lecture seule : repositories", () => {
         displayStartTime: "08:00",
         displayEndTime: "22:00",
         displayedDays: [1],
+        lessonCourtsMax: null,
       }),
     );
     await expectReadOnly(() => db.delete(seasons).where(eq(seasons.id, archived.id)));

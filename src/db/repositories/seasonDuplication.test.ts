@@ -39,6 +39,7 @@ const nextInput = {
   displayStartTime: "08:00",
   displayEndTime: "21:00",
   displayedDays: [1, 2, 3, 4, 5, 6],
+  lessonCourtsMax: 2,
 };
 
 beforeEach(async () => {
@@ -95,6 +96,17 @@ describe("nouvelle saison par duplication", () => {
       strip(before.instructors).sort((a, b) => a.firstName.localeCompare(b.firstName)),
     );
     expect(after.students.map((s) => s.firstName).sort()).toEqual(["Léa", "Tom", "Zoé"]);
+    // Sexe, catégorie et durée payée suivent l'élève (renseignés pour Léa seule).
+    const fields = (rows: typeof after.students) =>
+      rows
+        .map((s) => [s.firstName, s.sex, s.category, s.paidMinutes])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+    expect(fields(after.students)).toEqual([
+      ["Léa", "F", "child", 90],
+      ["Tom", null, null, null],
+      ["Zoé", null, null, null],
+    ]);
+    expect(fields(after.students)).toEqual(fields(before.students));
     expect(after.availabilities).toHaveLength(3);
     expect(after.memberships).toHaveLength(3);
 
@@ -235,6 +247,9 @@ describe("nouvelle saison par duplication", () => {
         email: null,
         guardianName: null,
         guardianPhone: null,
+        sex: null,
+        category: null,
+        paidMinutes: null,
       },
       [],
     );

@@ -18,7 +18,16 @@
  * - L'import entier est **une seule commande** (`Command<StudentMutation>`) :
  *   écrite en base dans une transaction, annulable puis rétablissable.
  */
-import type { Group, GroupStudent, Level, Student } from "@/db/schema";
+import {
+  type Group,
+  type GroupStudent,
+  type Level,
+  type PaidDuration,
+  paidDurations,
+  type Student,
+  type StudentCategory,
+  type StudentSex,
+} from "@/db/schema";
 import { type Command, type CommandContext, defaultCommandContext } from "./commands";
 import { ageRangeWarning, nameKey } from "./duplicates";
 import type { TableRow } from "./importFile";
@@ -36,7 +45,10 @@ export type ImportFieldKey =
   | "firstName"
   | "phone"
   | "birthDate"
+  | "sex"
+  | "category"
   | "level"
+  | "paidMinutes"
   | "fftRanking"
   | "email"
   | "guardianName"
@@ -103,10 +115,35 @@ export const IMPORT_FIELDS: readonly ImportField[] = [
     ],
   },
   {
+    key: "sex",
+    label: "Sexe",
+    required: false,
+    synonyms: ["sexe", "genre", "f g", "f m", "fille garcon", "sexe f g", "sexe f m"],
+  },
+  {
+    key: "category",
+    label: "Catégorie",
+    required: false,
+    synonyms: ["categorie", "enfant adulte", "adulte enfant", "categorie enfant adulte"],
+  },
+  {
     key: "level",
     label: "Niveau",
     required: false,
     synonyms: ["niveau", "niveau galaxie", "niveau de jeu"],
+  },
+  {
+    key: "paidMinutes",
+    label: "Durée payée",
+    required: false,
+    synonyms: [
+      "duree",
+      "duree payee",
+      "formule",
+      "duree du cours",
+      "duree de cours",
+      "duree souscrite",
+    ],
   },
   {
     key: "fftRanking",
@@ -358,6 +395,53 @@ export function normalizePhone(value: string): string {
   return /^[1-9]\d{8}$/.test(text) ? `0${text}` : text;
 }
 
+/** Valeur d'une cellule comparée sans casse, accents, espaces ni ponctuation. */
+const compact = (value: string) => normalizeText(value).replace(/[^a-z0-9]/g, "");
+
+const SEX_VALUES: Readonly<Record<string, StudentSex>> = {
+  f: "F",
+  fille: "F",
+  feminin: "F",
+  femme: "F",
+  m: "M",
+  g: "M",
+  garcon: "M",
+  masculin: "M",
+  homme: "M",
+};
+
+const CATEGORY_VALUES: Readonly<Record<string, StudentCategory>> = {
+  enfant: "child",
+  adulte: "adult",
+};
+
+/** Sexe d'une cellule : « F », « Fille » → `F` ; « M », « G », « Garçon » → `M` ; sinon `null`. */
+export function parseSex(value: string): StudentSex | null {
+  return SEX_VALUES[compact(value)] ?? null;
+}
+
+/** Catégorie d'une cellule : « Enfant » → `child`, « Adulte » → `adult` ; sinon `null`. */
+export function parseCategory(value: string): StudentCategory | null {
+  return CATEGORY_VALUES[compact(value)] ?? null;
+}
+
+/**
+ * Durée payée d'une cellule, en minutes : « 1h », « 1h00 », « 60 », « 60 min »
+ * → 60 ; « 1h30 », « 1 h 30 », « 1:30 », « 90 » → 90. Toute autre durée
+ * (« 2h », « 45 ») donne `null`.
+ */
+export function parsePaidMinutes(value: string): PaidDuration | null {
+  const text = compact(value.replace(":", "h"));
+  const minutes = /^(\d+)(?:mn|min|minutes?)?$/.exec(text);
+  const hours = /^(\d+)h(?:(\d{1,2})(?:mn|min|minutes?)?)?$/.exec(text);
+  const total = minutes
+    ? Number(minutes[1])
+    : hours
+      ? Number(hours[1]) * 60 + Number(hours[2] ?? 0)
+      : null;
+  return paidDurations.find((d) => d === total) ?? null;
+}
+
 /** Clé d'identité d'un élève : nom + prénom + date de naissance, sans casse ni accents. */
 export function identityKey(student: {
   lastName: string;
@@ -451,6 +535,9 @@ const STUDENT_FIELDS = [
   "email",
   "guardianName",
   "guardianPhone",
+  "sex",
+  "category",
+  "paidMinutes",
 ] as const satisfies readonly (keyof StudentValues)[];
 
 const SCHEMA_FIELD_LABELS: Record<(typeof STUDENT_FIELDS)[number], string> = {
@@ -463,6 +550,9 @@ const SCHEMA_FIELD_LABELS: Record<(typeof STUDENT_FIELDS)[number], string> = {
   email: "E-mail",
   guardianName: "Responsable légal",
   guardianPhone: "Téléphone du responsable",
+  sex: "Sexe",
+  category: "Catégorie",
+  paidMinutes: "Durée payée",
 };
 
 /** Champs mis à jour sur un doublon (l'identité, qui a servi à le trouver, est conservée). */
@@ -473,6 +563,9 @@ const UPDATABLE_FIELDS = [
   "email",
   "guardianName",
   "guardianPhone",
+  "sex",
+  "category",
+  "paidMinutes",
 ] as const;
 
 const IMPORT_TO_STUDENT_FIELD: Partial<Record<ImportFieldKey, (typeof UPDATABLE_FIELDS)[number]>> =
@@ -483,6 +576,9 @@ const IMPORT_TO_STUDENT_FIELD: Partial<Record<ImportFieldKey, (typeof UPDATABLE_
     email: "email",
     guardianName: "guardianName",
     guardianPhone: "guardianPhone",
+    sex: "sex",
+    category: "category",
+    paidMinutes: "paidMinutes",
   };
 
 /** Recherche des groupes d'une cellule : nom complet, sinon liste séparée par `,` `;` ou `|`. */
@@ -575,6 +671,18 @@ export function planImport(
       }
     }
 
+    // Sexe, catégorie et durée payée : valeur non reconnue laissée vide, comme un niveau inconnu.
+    const sex = raw.sex === "" ? "" : (parseSex(raw.sex) ?? "");
+    if (raw.sex !== "" && sex === "") warnings.push(`Sexe inconnu « ${raw.sex} » : laissé vide.`);
+    const category = raw.category === "" ? "" : (parseCategory(raw.category) ?? "");
+    if (raw.category !== "" && category === "") {
+      warnings.push(`Catégorie inconnue « ${raw.category} » : laissée vide.`);
+    }
+    const paid = raw.paidMinutes === "" ? null : parsePaidMinutes(raw.paidMinutes);
+    if (raw.paidMinutes !== "" && paid === null) {
+      warnings.push(`Durée payée inconnue « ${raw.paidMinutes} » : laissée vide.`);
+    }
+
     const groups =
       mapping.groups === null
         ? { ids: defaultGroupIds, unknown: [] }
@@ -598,6 +706,9 @@ export function planImport(
       email: raw.email,
       guardianName: raw.guardianName,
       guardianPhone: normalizePhone(raw.guardianPhone),
+      sex,
+      category,
+      paidMinutes: paid === null ? "" : `${paid}`,
     });
     if (!result.ok) {
       for (const field of STUDENT_FIELDS) {
@@ -657,7 +768,7 @@ export function planImport(
       if (mapping[importKey] === null || value === null || value === existing[field]) continue;
       // Colonne Niveau vide : le niveau du groupe ne remplace pas celui de la fiche existante.
       if (field === "levelId" && levelProposed) continue;
-      changes[field] = value;
+      Object.assign(changes, { [field]: value });
     }
     const current = membershipsOf.get(existing.id);
     const newGroupIds = groups.ids.filter((id) => !current?.has(id));

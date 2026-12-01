@@ -50,6 +50,27 @@
       "when": 1793539121368,
       "tag": "0006_student_availabilities",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1795947271216,
+      "tag": "0007_season_lesson_courts_max",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1795947298847,
+      "tag": "0008_club_levels_optional_max_size",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1795949223781,
+      "tag": "0009_student_sex_category_paid_minutes",
+      "breakpoints": true
     }
   ]
 }

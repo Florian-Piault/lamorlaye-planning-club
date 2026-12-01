@@ -3,6 +3,7 @@ import {
   incompatibleLessons,
   isAvailableAt,
   mergeIntervals,
+  mismatchedDurationLessons,
   normalizeSlots,
   setAvailability,
   slotsOfDay,
@@ -125,5 +126,26 @@ describe("compatibilité d'un élève avec les cours d'un groupe", () => {
 
   it("rend compatible un élève sans plage, quels que soient les cours", () => {
     expect(incompatibleLessons([], [wednesday, saturday])).toEqual([]);
+  });
+});
+
+describe("durée payée d'un élève et durée des cours d'un groupe", () => {
+  // Mercredi 14h00–15h00 (1h) et samedi 10h00–11h30 (1h30), en minutes.
+  const wednesday = { id: "mer", weekday: 3, start: 840, end: 900 };
+  const saturday = { id: "sam", weekday: 6, start: 600, end: 690 };
+
+  it("donne les cours dont la durée diffère de la durée payée", () => {
+    expect(mismatchedDurationLessons(90, [wednesday])).toEqual([wednesday]);
+    expect(mismatchedDurationLessons(60, [wednesday, saturday])).toEqual([saturday]);
+    expect(mismatchedDurationLessons(90, [saturday])).toEqual([]);
+  });
+
+  it("ne dit rien pour un élève sans durée payée", () => {
+    expect(mismatchedDurationLessons(null, [wednesday, saturday])).toEqual([]);
+    expect(mismatchedDurationLessons(undefined, [wednesday])).toEqual([]);
+  });
+
+  it("ne dit rien pour un groupe sans cours", () => {
+    expect(mismatchedDurationLessons(90, [])).toEqual([]);
   });
 });

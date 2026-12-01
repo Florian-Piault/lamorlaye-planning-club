@@ -9,6 +9,7 @@ import {
 import { createSeason } from "@/db/repositories/seasons";
 import { createStudent, replaceStudentAvailabilities } from "@/db/repositories/students";
 import { closures, lessonExceptions, lessons } from "@/db/schema";
+import type { StudentInput } from "@/domain/validation";
 
 /** Crée la saison 2026-2027 (active). */
 export async function seedSeason(db: Db, name = "2026-2027") {
@@ -19,6 +20,7 @@ export async function seedSeason(db: Db, name = "2026-2027") {
     displayStartTime: "08:00",
     displayEndTime: "22:00",
     displayedDays: [1, 2, 3, 4, 5, 6, 7],
+    lessonCourtsMax: null,
   });
 }
 
@@ -70,7 +72,11 @@ export async function seedFullSeason(db: Db, seasonId: string) {
   });
   const galaxie = await createGroup(db, seasonId, group("Galaxie vert"));
   const ados = await createGroup(db, seasonId, group("Ados"));
-  const student = (firstName: string, birthDate: string | null) => ({
+  const student = (
+    firstName: string,
+    birthDate: string | null,
+    extra: Partial<StudentInput> = {},
+  ): StudentInput => ({
     lastName: "Dupont",
     firstName,
     phone: "0612345678",
@@ -80,8 +86,18 @@ export async function seedFullSeason(db: Db, seasonId: string) {
     email: null,
     guardianName: "Marie Dupont",
     guardianPhone: "0698765432",
+    sex: null,
+    category: null,
+    paidMinutes: null,
+    ...extra,
   });
-  const lea = await createStudent(db, seasonId, student("Léa", "2017-05-04"), [galaxie, ados]);
+  // Léa : sexe, catégorie et durée payée renseignés (duplication, RGPD).
+  const lea = await createStudent(
+    db,
+    seasonId,
+    student("Léa", "2017-05-04", { sex: "F", category: "child", paidMinutes: 90 }),
+    [galaxie, ados],
+  );
   const tom = await createStudent(db, seasonId, student("Tom", "2016-01-12"), [galaxie]);
   const zoe = await createStudent(db, seasonId, student("Zoé", null), []);
   await replaceStudentAvailabilities(db, lea, [

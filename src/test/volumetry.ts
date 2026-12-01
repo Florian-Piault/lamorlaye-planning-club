@@ -378,6 +378,25 @@ export function buildVolumeData(seasonId: string, prefix = "v"): VolumeData {
   };
 }
 
+/**
+ * Plages des élèves du jeu de charge (`seedVolume({ studentAvailability: true })`),
+ * par rang dans le groupe modulo 4 : un sur quatre sans plage (disponible partout),
+ * les autres sur des profils différents, pour que les groupes aient des
+ * créneaux ombrés à plusieurs paliers (§4.4).
+ */
+export const VOLUME_STUDENT_SLOTS: [number, string, string][][] = [
+  [],
+  [1, 2, 3, 4, 5, 6].map((weekday) => [weekday, "17:00", "21:00"]),
+  [
+    [3, "09:00", "18:00"],
+    [6, "09:00", "13:00"],
+  ],
+  [
+    ...[1, 2, 4, 5].map((weekday): [number, string, string] => [weekday, "16:30", "20:00"]),
+    [6, "09:00", "12:00"],
+  ],
+];
+
 /** Cours, exceptions et fermetures sous la forme lue en base (champs absents à `null`). */
 export function volumePlanningState(data: VolumeData): PlanningState {
   return {

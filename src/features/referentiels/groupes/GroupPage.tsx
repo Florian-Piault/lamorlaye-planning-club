@@ -12,6 +12,7 @@ import {
   ClipboardPaste,
   GripVertical,
   Plus,
+  Sparkles,
   TriangleAlert,
   UserMinus,
   UserPlus,
@@ -58,6 +59,7 @@ import {
   updateGroup,
 } from "@/db/repositories/groups";
 import { listLevels } from "@/db/repositories/levels";
+import { loadPlanningState } from "@/db/repositories/planning";
 import {
   listSeasonStudentAvailabilities,
   listStudentIdentities,
@@ -67,9 +69,12 @@ import {
 import type { WeeklySlot } from "@/domain/availability";
 import { todayInParis } from "@/domain/dates";
 import { homonymKeys, nameKey, studentDetails } from "@/domain/duplicates";
-import { ageOn, groupAlerts, isInAgeRange } from "@/domain/groups";
+import { ageOn, describeGroupSize, groupAlerts, isInAgeRange } from "@/domain/groups";
 import { filterAndSort } from "@/domain/search";
 import { formatContactPhone, splitFullName } from "@/domain/students";
+import { ProposalsDialog } from "@/features/planning/components/ProposalsDialog";
+import { type ProposalSource, proposalSourceOn } from "@/features/planning/proposals";
+import { loadPlanningReferences } from "@/features/planning/references";
 import { errorMessage, useLoader } from "@/hooks/useLoader";
 import { cn } from "@/lib/utils";
 import { DeleteAction } from "../components/DeleteAction";
@@ -79,7 +84,12 @@ import {
   blockingLessons,
   blockingSummary,
   blockingText,
+  compositionBreakdown,
+  durationLine,
+  durationText,
   groupLessonRanges,
+  mismatchedDuration,
+  mismatchedDurationMembersMessage,
   rankCandidates,
   unavailableMembersMessage,
 } from "./composition";
@@ -222,6 +232,21 @@ export function GroupPage() {
   }, [addStudents, ready]);
   const [error, setError] = useState<string | null>(null);
   const [dragged, setDragged] = useState<string | null>(null);
+  // « Proposer des créneaux » (§7 bis) : référentiels et planning habituel lus à l'ouverture.
+  const [proposalsOpen, setProposalsOpen] = useState(false);
+  const [proposalSource, setProposalSource] = useState<ProposalSource | null>(null);
+  const openProposals = () => {
+    setProposalSource(null);
+    setProposalsOpen(true);
+    Promise.all([loadPlanningReferences(db, season.id), loadPlanningState(db, season.id)]).then(
+      ([refs, state]) =>
+        setProposalSource(proposalSourceOn(refs, state.lessons, season, todayInParis())),
+      (e: unknown) => {
+        setProposalsOpen(false);
+        setError(errorMessage(e));
+      },
+    );
+  };
 
   // Résultats superposés : refermés par un clic en dehors (ou Échap), sans décaler la composition.
   useEffect(() => {
@@ -235,16 +260,20 @@ export function GroupPage() {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
 
   const memberIds = useMemo(() => new Set(data?.members.map((m) => m.id)), [data]);
-  // Compatibilité avec les cours du groupe, au planning habituel (§8) : cours qui coincent par élève.
+  // Cours du groupe au planning habituel, à sa date de référence (§8).
+  const ranges = useMemo(
+    () => groupLessonRanges(data?.lessons ?? [], season, todayInParis()),
+    [data, season],
+  );
+  // Compatibilité avec les cours du groupe : cours qui coincent par élève.
   const blocking = useMemo(() => {
-    const ranges = groupLessonRanges(data?.lessons ?? [], season, todayInParis());
     const result = new Map<string, string[]>();
     for (const [studentId, slots] of data?.availabilities ?? []) {
       const lessons = blockingLessons(slots, ranges);
       if (lessons.length > 0) result.set(studentId, lessons);
     }
     return result;
-  }, [data, season]);
+  }, [data, ranges]);
   // Homonymes de la saison : désignés avec leur date de naissance et leurs groupes.
   const homonyms = useMemo(() => homonymKeys(data?.students ?? []), [data]);
   const search = useCallback(
@@ -370,10 +399,12 @@ export function GroupPage() {
 
   const members = data.members;
   const alerts = groupAlerts(group, members, season.startDate);
-  const unavailableMembers = unavailableMembersMessage(members.filter((m) => blocking.has(m.id)));
-  const alertMessages = unavailableMembers
-    ? [...alerts.messages, unavailableMembers]
-    : alerts.messages;
+  const alertMessages = [
+    ...alerts.messages,
+    unavailableMembersMessage(members.filter((m) => blocking.has(m.id))),
+    mismatchedDurationMembersMessage(members, ranges),
+  ].filter((message) => message !== null);
+  const breakdown = compositionBreakdown(members);
 
   return (
     <div className="flex flex-col gap-6">
@@ -388,7 +419,11 @@ export function GroupPage() {
         <h2 className="font-semibold text-lg">{group.name}</h2>
         <StatusBadge active={group.active} />
         {!readOnly && (
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
+            <Button type="button" variant="outline" onClick={openProposals}>
+              <Sparkles aria-hidden />
+              Proposer des créneaux
+            </Button>
             <DeleteAction
               showLabel
               name={group.name}
@@ -435,10 +470,14 @@ export function GroupPage() {
                 variant={alerts.overCapacity ? "destructive" : "secondary"}
                 data-testid="group-size"
               >
-                {members.length} / {group.maxSize}
+                {describeGroupSize(members.length, group.maxSize, " / ")}
               </Badge>
             </CardTitle>
             <CardDescription>Âges calculés au début de la saison.</CardDescription>
+            {/* Place réservée : la ligne apparaît avec le premier sexe ou la première catégorie renseignés sans décaler la composition. */}
+            <p data-testid="group-breakdown" className="min-h-5 text-sm">
+              {breakdown}
+            </p>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <MessageZone
@@ -562,16 +601,29 @@ export function GroupPage() {
                             const option = options[index];
                             const lessons = blocking.get(student.id);
                             const unavailable = lessons ? blockingText(lessons) : "";
-                            const label = details ? `${name} (${details})` : name;
+                            const otherDuration = mismatchedDuration(student.paidMinutes, ranges);
+                            const durationHint =
+                              otherDuration && student.paidMinutes
+                                ? durationText(student.paidMinutes, otherDuration)
+                                : "";
+                            const durationSummary =
+                              otherDuration && student.paidMinutes
+                                ? durationLine(student.paidMinutes, otherDuration)
+                                : "";
+                            const label = [
+                              details ? `${name} (${details})` : name,
+                              unavailable.toLowerCase(),
+                              durationHint.toLowerCase(),
+                            ]
+                              .filter(Boolean)
+                              .join(", ");
                             return (
                               <CandidateOption
                                 key={student.id}
                                 optionId={option?.id ?? student.id}
                                 studentId={student.id}
                                 name={name}
-                                label={
-                                  unavailable ? `${label}, ${unavailable.toLowerCase()}` : label
-                                }
+                                label={label}
                                 selected={option !== undefined && option === enterTarget}
                                 onPick={() => add(student.id)}
                               >
@@ -603,6 +655,14 @@ export function GroupPage() {
                                       Cours en cause : {blockingSummary(lessons)}
                                     </span>
                                   )}
+                                  {durationSummary && (
+                                    <span
+                                      data-testid="duration-summary"
+                                      className="block text-amber-800 text-xs dark:text-amber-300"
+                                    >
+                                      {durationSummary}
+                                    </span>
+                                  )}
                                 </span>
                                 {unavailable && (
                                   // Bulle déjà lue dans le nom de l'option : pas de double annonce.
@@ -613,6 +673,18 @@ export function GroupPage() {
                                       className="shrink-0 border-amber-600/40 text-amber-800 dark:text-amber-300"
                                     >
                                       hors disponibilités
+                                    </Badge>
+                                  </Tooltip>
+                                )}
+                                {durationHint && (
+                                  // Bulle déjà lue dans le nom de l'option : pas de double annonce.
+                                  <Tooltip content={durationHint} describe={false}>
+                                    <Badge
+                                      variant="outline"
+                                      data-testid="duration-badge"
+                                      className="shrink-0 border-amber-600/40 text-amber-800 dark:text-amber-300"
+                                    >
+                                      durée différente
                                     </Badge>
                                   </Tooltip>
                                 )}
@@ -734,6 +806,15 @@ export function GroupPage() {
         }}
         // Retour à la fiche du groupe, prête pour l'élève suivant.
         onClosed={focusSearch}
+      />
+      <ProposalsDialog
+        open={proposalsOpen}
+        onOpenChange={setProposalsOpen}
+        groupId={group.id}
+        groupName={group.name}
+        source={proposalSource}
+        // « Nouveau cours » pré-rempli, au planning habituel.
+        onChoose={(proposal) => navigate("/planning", { state: { proposal } })}
       />
     </div>
   );

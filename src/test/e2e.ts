@@ -19,13 +19,16 @@ import {
   lessonExceptions,
   lessons,
   levels,
+  type PaidDuration,
+  type StudentCategory,
+  type StudentSex,
   seasons,
   studentAvailabilities,
   students,
 } from "@/db/schema";
 import { createClosure, emptyPlanningState } from "@/domain/commands";
 import { errorMessage } from "@/hooks/useLoader";
-import { seedVolumeData, TARGET_VOLUME } from "./volumetry";
+import { seedVolumeData, TARGET_VOLUME, VOLUME_STUDENT_SLOTS } from "./volumetry";
 
 export interface SeedInstructor {
   firstName: string;
@@ -38,14 +41,23 @@ export interface SeedInstructor {
 
 export interface SeedGroup {
   name: string;
-  maxSize: number;
+  /** Effectif maximum (facultatif : sans limite s'il est absent). */
+  maxSize?: number;
   /** Tranche d'âge (facultative). */
   minAge?: number;
   maxAge?: number;
   /** Niveau (libellé du référentiel, facultatif). */
   level?: string;
+  /** Groupe archivé si `false` (par défaut : actif). */
+  active?: boolean;
   /** Élèves (prénoms) ; un même prénom dans deux groupes désigne le même élève. */
   students: string[];
+}
+
+export interface SeedStudentDetails {
+  sex?: StudentSex;
+  category?: StudentCategory;
+  paidMinutes?: PaidDuration;
 }
 
 export interface SeedLesson {
@@ -64,12 +76,16 @@ export interface SeedPlanning {
   courts: { name: string; kind: "indoor" | "outdoor" }[];
   instructors: SeedInstructor[];
   groups: SeedGroup[];
+  /** Élèves (prénoms) inscrits dans aucun groupe. */
+  studentsWithoutGroup?: string[];
   lessons: SeedLesson[];
   /**
    * Plages de disponibilité des élèves, par prénom : `[jour, "HH:MM", "HH:MM"]`.
    * Un élève absent de la liste n'a aucune plage (disponible partout).
    */
   studentAvailability?: Record<string, [number, string, string][]>;
+  /** Sexe, catégorie et durée payée des élèves, par prénom (non renseignés par défaut). */
+  studentDetails?: Record<string, SeedStudentDetails>;
   /** Périodes de fermeture (bornes incluses). */
   closures?: { label: string; startDate: string; endDate: string }[];
   /** Indisponibilités datées (`AAAA-MM-JJTHH:MM`, fin exclue). */
@@ -203,25 +219,6 @@ export async function seedVolume(
   return { firstGroup: data.groups[0]?.name ?? "", lessons: data.lessons.length };
 }
 
-/**
- * Plages des élèves du jeu de charge (`seedVolume({ studentAvailability: true })`),
- * par rang dans le groupe modulo 4 : un sur quatre sans plage (disponible partout),
- * les autres sur des profils différents, pour que les groupes aient des
- * créneaux ombrés à plusieurs paliers (§4.4).
- */
-const VOLUME_STUDENT_SLOTS: [number, string, string][][] = [
-  [],
-  [1, 2, 3, 4, 5, 6].map((weekday) => [weekday, "17:00", "21:00"]),
-  [
-    [3, "09:00", "18:00"],
-    [6, "09:00", "13:00"],
-  ],
-  [
-    ...[1, 2, 4, 5].map((weekday): [number, string, string] => [weekday, "16:30", "20:00"]),
-    [6, "09:00", "12:00"],
-  ],
-];
-
 /** Insère les référentiels et les cours dans la saison active. */
 export async function seedPlanning(spec: SeedPlanning): Promise<void> {
   const { db, season } = await activeSeason();
@@ -259,6 +256,11 @@ export async function seedPlanning(spec: SeedPlanning): Promise<void> {
       l.id,
     ]),
   );
+  const levelIdOf = (label: string) => {
+    const levelId = levelIds.get(label);
+    if (!levelId) throw new Error(`Niveau inconnu : ${label}`);
+    return levelId;
+  };
   for (const group of spec.groups) {
     const groupId = crypto.randomUUID();
     ids.set(`group:${group.name}`, groupId);
@@ -266,25 +268,43 @@ export async function seedPlanning(spec: SeedPlanning): Promise<void> {
       id: groupId,
       seasonId: season.id,
       name: group.name,
-      maxSize: group.maxSize,
+      maxSize: group.maxSize ?? null,
       minAge: group.minAge ?? null,
       maxAge: group.maxAge ?? null,
-      levelId: group.level ? (levelIds.get(group.level) ?? null) : null,
+      levelId: group.level ? levelIdOf(group.level) : null,
+      active: group.active ?? true,
     });
     for (const firstName of group.students) {
       if (!ids.has(`student:${firstName}`)) {
         const studentId = crypto.randomUUID();
         ids.set(`student:${firstName}`, studentId);
+        const details = spec.studentDetails?.[firstName];
         await db.insert(students).values({
           id: studentId,
           seasonId: season.id,
           firstName,
           lastName: "Test",
           phone: "0600000000",
+          sex: details?.sex ?? null,
+          category: details?.category ?? null,
+          paidMinutes: details?.paidMinutes ?? null,
         });
       }
       await db.insert(groupStudents).values({ groupId, studentId: id(`student:${firstName}`) });
     }
+  }
+  for (const firstName of spec.studentsWithoutGroup ?? []) {
+    if (ids.has(`student:${firstName}`))
+      throw new Error(`Élève déjà dans un groupe : ${firstName}`);
+    const studentId = crypto.randomUUID();
+    ids.set(`student:${firstName}`, studentId);
+    await db.insert(students).values({
+      id: studentId,
+      seasonId: season.id,
+      firstName,
+      lastName: "Test",
+      phone: "0600000000",
+    });
   }
   for (const [firstName, slots] of Object.entries(spec.studentAvailability ?? {})) {
     const studentId = id(`student:${firstName}`);

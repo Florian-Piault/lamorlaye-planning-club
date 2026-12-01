@@ -16,7 +16,7 @@ export const emptyGroupValues: GroupFormValues = {
   levelId: "",
   minAge: "",
   maxAge: "",
-  maxSize: "8",
+  maxSize: "",
   active: true,
 };
 
@@ -26,7 +26,7 @@ export function groupValues(group: Group): GroupFormValues {
     levelId: group.levelId ?? "",
     minAge: group.minAge?.toString() ?? "",
     maxAge: group.maxAge?.toString() ?? "",
-    maxSize: group.maxSize.toString(),
+    maxSize: group.maxSize?.toString() ?? "",
     active: group.active,
   };
 }
@@ -123,11 +123,12 @@ export function GroupForm({
               />
             )}
           </Field>
-          <Field label="Élèves au maximum" required error={errors.maxSize}>
+          <Field label="Élèves au maximum" error={errors.maxSize}>
             {(props) => (
               <Input
                 {...props}
                 inputMode="numeric"
+                placeholder="Sans limite"
                 value={values.maxSize}
                 onChange={(e) => set({ maxSize: e.target.value })}
               />

@@ -201,7 +201,7 @@ test.describe("saisons", () => {
 
     // Niveaux (communs, en lecture seule pendant la consultation).
     await tab(page, "Niveaux").click();
-    await expect(page.getByRole("list", { name: "Niveaux" })).toContainText("Galaxie blanc");
+    await expect(page.getByRole("list", { name: "Niveaux" })).toContainText("Baby tennis");
     await expect(page.getByRole("button", { name: "Nouveau niveau" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^(Modifier|Supprimer|Déplacer)/ })).toHaveCount(
       0,

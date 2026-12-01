@@ -8,7 +8,7 @@ import {
 } from "@/db/repositories/instructors";
 import { listLevels } from "@/db/repositories/levels";
 import { listSeasonStudentAvailabilities, listStudents } from "@/db/repositories/students";
-import type { Court, Level } from "@/db/schema";
+import type { Court, Level, StudentCategory } from "@/db/schema";
 import type { WeeklySlot } from "@/domain/availability";
 import type { ConflictStudent } from "@/domain/conflicts";
 import type { UnavailabilityRange } from "@/domain/unavailability";
@@ -22,13 +22,21 @@ export type PlanningInstructor = InstructorWithAvailability & {
   unavailabilities: readonly UnavailabilityRange[];
 };
 
+export type PlanningStudent = ConflictStudent & {
+  category: StudentCategory | null;
+  paidMinutes: number | null;
+};
+
 /** Référentiels de la saison utilisés par l'écran Planning. */
 export interface PlanningReferences {
   courts: Court[];
   instructors: PlanningInstructor[];
   groups: GroupListItem[];
-  /** Élèves avec leurs plages : âge et disponibilités (contrôles 6 et 7, §7). */
-  students: ConflictStudent[];
+  /**
+   * Élèves avec leurs plages : âge et disponibilités (contrôles 6 et 7, §7) ;
+   * catégorie et durée payée pour les propositions de créneaux (§7 bis).
+   */
+  students: PlanningStudent[];
   memberships: { groupId: string; studentId: string }[];
   levels: Level[];
 }
@@ -74,6 +82,8 @@ export async function loadPlanningReferences(
       firstName: s.firstName,
       lastName: s.lastName,
       birthDate: s.birthDate,
+      category: s.category,
+      paidMinutes: s.paidMinutes,
       availabilities: slotsByStudent.get(s.id) ?? [],
     })),
     memberships,

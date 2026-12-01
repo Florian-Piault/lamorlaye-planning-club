@@ -279,7 +279,7 @@ const ICON_SCREENS: { path: string; open?: (page: Page) => Promise<void>; expect
     path: "/#/referentiels/courts",
     expected: ["Déplacer Court 1", "Modifier Court 1", "Supprimer Court 1"],
   },
-  { path: "/#/referentiels/niveaux", expected: ["Modifier Galaxie blanc"] },
+  { path: "/#/referentiels/niveaux", expected: ["Modifier Baby tennis"] },
   { path: "/#/referentiels/eleves", expected: ["Modifier Test Anne", "Supprimer Test Anne"] },
   {
     path: "/#/referentiels/fermetures",

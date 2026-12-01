@@ -6,6 +6,7 @@
  * vides convertis en `null`, nombres convertis.
  */
 import { z } from "zod";
+import { type PaidDuration, paidDurations, studentCategories, studentSexes } from "@/db/schema";
 import { HEX_COLOR, normalizeColor } from "./colors";
 import { hasContactPhone, MISSING_PHONE_MESSAGE } from "./students";
 import { isValidDate, isValidTime } from "./time";
@@ -55,6 +56,16 @@ const optionalInteger = (min: number, max: number, message: string) =>
 
 const optionalId = z.string().transform((v) => (v === "" ? null : v));
 
+/** Choix facultatif d'une liste (`""` : non renseigné, enregistré `null`). */
+const optionalChoice = <const T extends readonly [string, ...string[]]>(
+  values: T,
+  message: string,
+) =>
+  z
+    .string()
+    .refine((v) => v === "" || values.includes(v), message)
+    .transform((v) => (v === "" ? null : (v as T[number])));
+
 export const seasonSchema = z
   .object({
     name: requiredText("Le nom de la saison est obligatoire."),
@@ -66,6 +77,8 @@ export const seasonSchema = z
       .array(z.number().int().min(1).max(7))
       .min(1, "Choisissez au moins un jour affiché.")
       .transform((days) => [...new Set(days)].sort((a, b) => a - b)),
+    /** Courts réservés aux cours (§3.1) : vide = pas de contrôle. */
+    lessonCourtsMax: optionalInteger(1, 99, "Nombre de courts invalide (de 1 à 99)."),
   })
   .superRefine((value, ctx) => {
     if (value.startDate > value.endDate) {
@@ -118,14 +131,8 @@ export const groupSchema = z
     levelId: optionalId,
     minAge: optionalInteger(0, 99, "Âge invalide."),
     maxAge: optionalInteger(0, 99, "Âge invalide."),
-    maxSize: z
-      .string()
-      .trim()
-      .refine(
-        (v) => /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 99,
-        "Nombre d'élèves invalide.",
-      )
-      .transform(Number),
+    /** Facultatif : vide = pas de limite. */
+    maxSize: optionalInteger(1, 99, "Nombre d'élèves invalide."),
     active: z.boolean(),
   })
   .superRefine((value, ctx) => {
@@ -153,6 +160,12 @@ export const studentSchema = z
     email: optionalEmail,
     guardianName: optionalText,
     guardianPhone: optionalPhone,
+    sex: optionalChoice(studentSexes, "Sexe invalide."),
+    category: optionalChoice(studentCategories, "Catégorie invalide."),
+    paidMinutes: z
+      .string()
+      .refine((v) => v === "" || paidDurations.some((d) => `${d}` === v), "Durée invalide.")
+      .transform((v) => (v === "" ? null : (Number(v) as PaidDuration))),
   })
   .superRefine(
     (value, ctx) => {

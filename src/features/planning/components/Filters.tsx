@@ -1,4 +1,4 @@
-import { ListFilter, X } from "lucide-react";
+import { ListFilter, Sparkles, X } from "lucide-react";
 import { memo, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
@@ -19,6 +19,11 @@ interface FiltersProps {
   instructors: readonly { id: string; name: string; color: string }[];
   courts: readonly { id: string; name: string }[];
   groups: readonly { id: string; name: string }[];
+  /**
+   * « Proposer des créneaux » pour le groupe filtré (§7 bis) ; absent en
+   * consultation seulement.
+   */
+  onPropose?: (groupId: string) => void;
 }
 
 /**
@@ -104,7 +109,20 @@ export const FiltersMenu = memo(function FiltersMenu(props: FiltersProps) {
         className="absolute top-full z-40 mt-1 rounded-md border bg-card shadow-lg"
         style={{ left: placement.left, width: placement.width }}
       >
-        {open && <Filters {...props} />}
+        {open && (
+          <Filters
+            {...props}
+            onPropose={
+              props.onPropose &&
+              ((groupId) => {
+                // Le bouton du menu va disparaître : la fenêtre rendra le focus à « Filtres ».
+                buttonRef.current?.focus();
+                setOpen(false);
+                props.onPropose?.(groupId);
+              })
+            }
+          />
+        )}
       </div>
     </div>
   );
@@ -117,8 +135,10 @@ const Filters = memo(function Filters({
   instructors,
   courts,
   groups,
+  onPropose,
 }: FiltersProps) {
   const groupSelectId = useId();
+  const groupId = filters.groupId;
   return (
     <div className="flex flex-col gap-3 p-3 text-xs">
       <fieldset aria-label="Filtrer par moniteur" className="flex flex-wrap items-center gap-1">
@@ -179,6 +199,21 @@ const Filters = memo(function Filters({
           <X aria-hidden />
           Effacer les filtres
         </Button>
+        {/* Toujours présent (rien ne bouge) : grisé, avec sa raison, sans groupe choisi. */}
+        {onPropose && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7"
+            disabled={groupId === null}
+            disabledReason="Choisissez d'abord un groupe"
+            reasonSide="start"
+            onClick={() => groupId && onPropose(groupId)}
+          >
+            <Sparkles aria-hidden />
+            Proposer des créneaux
+          </Button>
+        )}
       </div>
     </div>
   );

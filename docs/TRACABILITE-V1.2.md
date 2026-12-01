@@ -1,6 +1,6 @@
 # Traçabilité disponibilités des élèves → lots → tests
 
-> Référence : [spec des disponibilités des élèves](../.plan/disponibilites-eleves/spec.md) (45 user stories), [`.plan/disponibilites-eleves/lots.md`](../.plan/disponibilites-eleves/lots.md) (lots L17 à L22). État au lot L22 : tous les lots sont livrés. Les versions précédentes restent dans [`TRACABILITE.md`](TRACABILITE.md) (v1.0) et [`TRACABILITE-V1.1.md`](TRACABILITE-V1.1.md) (v1.1).
+> Référence : [spec des disponibilités des élèves](../.plan/disponibilites-eleves/spec.md) (45 user stories), [`.plan/disponibilites-eleves/lots.md`](../.plan/disponibilites-eleves/lots.md) (lots L17 à L22). État au lot L22 : tous les lots sont livrés. Les versions précédentes restent dans [`TRACABILITE.md`](TRACABILITE.md) (v1.0) et [`TRACABILITE-V1.1.md`](TRACABILITE-V1.1.md) (v1.1) ; la suite (retours du club, lots L23 et suivants) dans [`TRACABILITE-V1.3.md`](TRACABILITE-V1.3.md).
 >
 > Chaque user story est rattachée au lot qui l'implémente et aux tests qui le vérifient. Les noms de tests cités ont été relevés dans le code au lot L22.
 

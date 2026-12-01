@@ -23,6 +23,7 @@ const input = (name: string, startDate: string, endDate: string): SeasonInput =>
   displayStartTime: "08:00",
   displayEndTime: "22:00",
   displayedDays: [1, 2, 3, 4, 5, 6],
+  lessonCourtsMax: null,
 });
 
 describe("saisons", () => {
@@ -70,6 +71,7 @@ describe("saisons", () => {
       ...input("Saison 26-27", "2026-09-07", "2027-06-26"),
       displayStartTime: "09:00",
       displayedDays: [1, 2, 3, 4, 5, 6, 7],
+      lessonCourtsMax: null,
     });
     const updated = await getActiveSeason(database.db);
     expect(updated).toMatchObject({
@@ -77,6 +79,7 @@ describe("saisons", () => {
       startDate: "2026-09-07",
       displayStartTime: "09:00",
       displayedDays: [1, 2, 3, 4, 5, 6, 7],
+      lessonCourtsMax: null,
     });
     expect((updated?.updatedAt ?? "") >= season.updatedAt).toBe(true);
   });
@@ -91,8 +94,16 @@ describe("niveaux", () => {
     await database.driver.close();
   });
 
-  it("sont pré-remplis avec les niveaux Galaxie et adultes", async () => {
+  it("sont pré-remplis avec les 5 niveaux du club", async () => {
     const levels = await listLevels(database.db);
+    expect(levels.map((l) => l.label)).toEqual([
+      "Baby tennis",
+      "Mini tennis",
+      "Initiation",
+      "Perfectionnement",
+      "Entraînement",
+    ]);
+    // La migration et la liste du domaine restent identiques.
     expect(levels.map((l) => l.label)).toEqual(DEFAULT_LEVELS);
     expect(levels.every((l) => l.active)).toBe(true);
   });
@@ -105,7 +116,7 @@ describe("niveaux", () => {
     await reorderLevels(database.db, [id, ...levels.filter((l) => l.id !== id).map((l) => l.id)]);
     levels = await listLevels(database.db);
     expect(levels[0]?.label).toBe("Loisir");
-    expect(levels[1]?.label).toBe("Galaxie blanc");
+    expect(levels[1]?.label).toBe("Baby tennis");
   });
 });
 

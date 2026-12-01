@@ -95,6 +95,9 @@ const snapshot: SeasonSnapshot = {
       email: null,
       guardianName: null,
       guardianPhone: null,
+      sex: "F",
+      category: "child",
+      paidMinutes: 90,
       ...stamps,
     },
   ],
@@ -155,6 +158,8 @@ describe("planSeasonDuplication", () => {
     expect(plan.instructors[0]).toMatchObject({ id: "n2", seasonId: "s2", initials: "JM" });
     expect(plan.groups[0]).toMatchObject({ id: "n3", seasonId: "s2", levelId: "niveau" });
     expect(plan.students[0]).toMatchObject({ id: "n4", seasonId: "s2", firstName: "Léa" });
+    // Sexe, catégorie et durée payée suivent l'élève.
+    expect(plan.students[0]).toMatchObject({ sex: "F", category: "child", paidMinutes: 90 });
   });
 
   it("réécrit les références et ignore celles hors de la saison d'origine", () => {
@@ -228,7 +233,7 @@ describe("saison suivante proposée", () => {
     expect(nextSeasonName("Saison été ")).toBe("Saison été (suite)");
   });
 
-  it("reprend les réglages d'affichage", () => {
+  it("reprend les réglages d'affichage et les courts réservés aux cours", () => {
     const source = {
       name: "2026-2027",
       startDate: "2026-09-01",
@@ -236,6 +241,7 @@ describe("saison suivante proposée", () => {
       displayStartTime: "09:00",
       displayEndTime: "21:00",
       displayedDays: [1, 2, 3],
+      lessonCourtsMax: 2,
     };
     const values = nextSeasonValues(source);
     expect(values).toEqual({
@@ -245,7 +251,9 @@ describe("saison suivante proposée", () => {
       displayStartTime: "09:00",
       displayEndTime: "21:00",
       displayedDays: [1, 2, 3],
+      lessonCourtsMax: "2",
     });
     expect(values.displayedDays).not.toBe(source.displayedDays);
+    expect(nextSeasonValues({ ...source, lessonCourtsMax: null }).lessonCourtsMax).toBe("");
   });
 });

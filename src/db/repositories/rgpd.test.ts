@@ -36,6 +36,7 @@ beforeEach(async () => {
       displayStartTime: "08:00",
       displayEndTime: "22:00",
       displayedDays: [1, 2, 3, 4, 5, 6, 7],
+      lessonCourtsMax: null,
     })
   ).season;
 });
@@ -73,6 +74,9 @@ describe("RGPD : fiches d'une personne", () => {
       email: null,
       guardianName: null,
       guardianPhone: null,
+      sex: null,
+      category: null,
+      paidMinutes: null,
     });
     const lea = await copyOf("Léa");
     expect(await findStudentRecords(db, lea.id)).toHaveLength(2);
@@ -110,6 +114,9 @@ describe("RGPD : export des données", () => {
       fiche: {
         téléphone: "0612345678",
         responsableLégal: { nom: "Marie Dupont", téléphone: "0698765432" },
+        sexe: "Fille",
+        catégorie: "Enfant",
+        duréePayée: "1h30",
       },
       groupes: [
         { nom: "Ados", niveau: null },
@@ -119,6 +126,12 @@ describe("RGPD : export des données", () => {
         { jour: "Mercredi", début: "14:00", fin: "18:00" },
         { jour: "Samedi", début: "09:00", fin: "12:00" },
       ],
+    });
+    // La fiche de la saison d'origine (archivée) porte les mêmes valeurs.
+    expect(document.saisons[0]?.fiche).toMatchObject({
+      sexe: "Fille",
+      catégorie: "Enfant",
+      duréePayée: "1h30",
     });
     // Les plages de la saison d'origine (archivée) figurent aussi dans l'export.
     expect(document.saisons[0]?.disponibilités).toHaveLength(2);

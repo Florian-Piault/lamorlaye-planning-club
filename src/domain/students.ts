@@ -8,8 +8,87 @@
  * - niveau proposé depuis le premier groupe coché, tant que l'utilisatrice ne
  *   l'a pas choisi (même modèle que les initiales suggérées) ;
  * - « Créer « Léa Martin » » depuis la recherche de la fiche groupe : prénom
- *   et nom découpés dans le texte saisi.
+ *   et nom découpés dans le texte saisi ;
+ * - sexe, catégorie et durée payée (v1.3) : facultatifs ; la catégorie est
+ *   proposée d'après la date de naissance (moins de 18 ans au début de la
+ *   saison : Enfant), tant qu'elle n'a pas été choisie.
  */
+import type { PaidDuration, StudentCategory, StudentSex } from "@/db/schema";
+import { isMinor } from "./groups";
+import { isValidDate } from "./time";
+
+/** Libellés du sexe (glossaire §2). */
+export const SEX_LABELS: Record<StudentSex, string> = { F: "Fille", M: "Garçon" };
+
+/** Libellés de la catégorie (glossaire §2). */
+export const CATEGORY_LABELS: Record<StudentCategory, string> = {
+  child: "Enfant",
+  adult: "Adulte",
+};
+
+/** Libellés de la durée payée (glossaire §2). */
+export const PAID_DURATION_LABELS: Record<PaidDuration, string> = { 60: "1h", 90: "1h30" };
+
+/**
+ * Catégorie proposée d'après la date de naissance : Enfant si l'élève a
+ * moins de 18 ans au début de la saison (même calcul que l'alerte d'âge),
+ * Adulte sinon ; `null` sans date valide.
+ */
+export function proposeCategory(
+  birthDate: string | null | undefined,
+  seasonStartDate: string,
+): StudentCategory | null {
+  if (!birthDate || !isValidDate(birthDate)) return null;
+  return isMinor(birthDate, seasonStartDate) ? "child" : "adult";
+}
+
+/** Valeurs des filtres « Catégorie » et « Durée payée » de la liste des élèves. */
+export type CategoryFilter = "" | StudentCategory | "none";
+export type PaidDurationFilter = "" | `${PaidDuration}` | "none";
+
+/** Valeur du filtre « Groupe » pour les élèves inscrits dans aucun groupe (L26). */
+export const NO_GROUP = "sans-groupe";
+
+/**
+ * L'élève passe-t-il les filtres de la liste (hors recherche), combinés :
+ * « Disponibilités non renseignées », « Groupe » (`NO_GROUP` : « Sans
+ * groupe »), « Catégorie » et « Durée payée » ? Pour ces deux derniers, `""` :
+ * tous ; `"none"` : non renseignée.
+ */
+export function matchesStudentFilters(
+  student: {
+    category: StudentCategory | null;
+    paidMinutes: number | null;
+    hasAvailabilities: boolean;
+    groups: readonly { id: string }[];
+  },
+  filters: {
+    category: CategoryFilter;
+    paidMinutes: PaidDurationFilter;
+    /** Groupe choisi ("" : tous ; `NO_GROUP` : inscrit dans aucun groupe). */
+    groupId: string;
+    /** « Disponibilités non renseignées » coché. */
+    missingOnly: boolean;
+  },
+): boolean {
+  if (filters.missingOnly && student.hasAvailabilities) return false;
+  if (filters.groupId === NO_GROUP) {
+    if (student.groups.length > 0) return false;
+  } else if (filters.groupId !== "" && !student.groups.some((g) => g.id === filters.groupId)) {
+    return false;
+  }
+  const category =
+    filters.category === "" ||
+    (filters.category === "none"
+      ? student.category === null
+      : student.category === filters.category);
+  const paid =
+    filters.paidMinutes === "" ||
+    (filters.paidMinutes === "none"
+      ? student.paidMinutes === null
+      : student.paidMinutes === Number(filters.paidMinutes));
+  return category && paid;
+}
 
 /** Message de la règle du téléphone (fiche et import). */
 export const MISSING_PHONE_MESSAGE =

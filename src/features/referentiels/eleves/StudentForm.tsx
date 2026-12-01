@@ -9,7 +9,13 @@ import { useDirtyGuard, useGuardedCancel } from "@/components/ui/dialog";
 import { Checkbox, Input, Select } from "@/components/ui/input";
 import type { GroupListItem } from "@/db/repositories/groups";
 import type { StudentIdentity } from "@/db/repositories/students";
-import type { Level, Student } from "@/db/schema";
+import {
+  type Level,
+  paidDurations,
+  type Student,
+  studentCategories,
+  studentSexes,
+} from "@/db/schema";
 import type { WeeklySlot } from "@/domain/availability";
 import {
   ageRangeLabel,
@@ -20,9 +26,15 @@ import {
   pastSeasonDuplicateMessage,
   reuseDetails,
 } from "@/domain/duplicates";
-import { isMinor } from "@/domain/groups";
+import { describeGroupSize, isMinor } from "@/domain/groups";
 import { matchesSearch } from "@/domain/search";
-import { suggestLevel } from "@/domain/students";
+import {
+  CATEGORY_LABELS,
+  PAID_DURATION_LABELS,
+  proposeCategory,
+  SEX_LABELS,
+  suggestLevel,
+} from "@/domain/students";
 import { isValidDate, todayIso } from "@/domain/time";
 import {
   type StudentFormValues,
@@ -43,6 +55,9 @@ export const emptyStudentValues: StudentFormValues = {
   email: "",
   guardianName: "",
   guardianPhone: "",
+  sex: "",
+  category: "",
+  paidMinutes: "",
 };
 
 export function studentValues(student: Student): StudentFormValues {
@@ -56,7 +71,21 @@ export function studentValues(student: Student): StudentFormValues {
     email: student.email ?? "",
     guardianName: student.guardianName ?? "",
     guardianPhone: student.guardianPhone ?? "",
+    sex: student.sex ?? "",
+    category: student.category ?? "",
+    paidMinutes: student.paidMinutes === null ? "" : `${student.paidMinutes}`,
   };
+}
+
+/**
+ * Catégorie suivant la date de naissance (Enfant / Adulte au début de la
+ * saison), tant qu'elle n'a pas été choisie : vide sans date valide.
+ */
+export function withProposedCategory(
+  values: StudentFormValues,
+  seasonStartDate: string,
+): StudentFormValues {
+  return { ...values, category: proposeCategory(values.birthDate, seasonStartDate) ?? "" };
 }
 
 /**
@@ -151,7 +180,15 @@ export function StudentForm({
   onSubmitAndAddAnother,
   initialLevelChosen,
 }: StudentFormProps) {
-  const [values, setValues] = useState(initialValues);
+  // Catégorie vide : proposée d'après la date de naissance, jusqu'à ce qu'elle soit choisie.
+  const [categoryChosen, setCategoryChosen] = useState(initialValues.category !== "");
+  /** Valeurs d'ouverture : celles de la fiche, catégorie proposée comprise (non « modifiée »). */
+  const [openingValues] = useState(() =>
+    readOnly || categoryChosen
+      ? initialValues
+      : withProposedCategory(initialValues, season.startDate),
+  );
+  const [values, setValues] = useState(openingValues);
   const [busy, setBusy] = useState(false);
   // Niveau proposé depuis les groupes tant qu'il n'a pas été choisi (comme les initiales suggérées).
   const [levelChosen, setLevelChosen] = useState(
@@ -169,7 +206,12 @@ export function StudentForm({
   const set = (patch: Partial<StudentFormValues>) => {
     // Le téléphone du responsable suffit : il efface aussi l'erreur du téléphone de l'élève.
     changed("guardianPhone" in patch ? { ...patch, phone: values.phone } : patch);
-    setValues((v) => ({ ...v, ...patch }));
+    setValues((v) => {
+      const next = { ...v, ...patch };
+      return "birthDate" in patch && !categoryChosen
+        ? withProposedCategory(next, season.startDate)
+        : next;
+    });
   };
   const toggleGroup = (id: string, checked: boolean) => {
     setError(null);
@@ -181,7 +223,7 @@ export function StudentForm({
     !sameValues(
       { values, groupIds: [...groupIds].sort(), slots: slotKeys(slots) },
       {
-        values: initialValues,
+        values: openingValues,
         groupIds: [...initialGroupIds].sort(),
         slots: slotKeys(initialSlots),
       },
@@ -241,7 +283,7 @@ export function StudentForm({
           .map((key) => [key, next[key]]),
       ),
     );
-    setValues(next);
+    setValues(categoryChosen ? next : withProposedCategory(next, season.startDate));
     if (next.levelId !== values.levelId) setLevelChosen(true);
     setReusedFrom(source);
   };
@@ -344,7 +386,52 @@ export function StudentForm({
             {text("lastName", "Nom", true)}
             {text("phone", "Téléphone", false, "tel", "Ou celui du responsable légal, ci-dessous.")}
             {text("email", "E-mail", false, "email")}
+          </div>
+          {/*
+            Champs courts sur quatre colonnes : la fiche garde la hauteur d'avant
+            les trois listes (L23), et les messages restent visibles sans défiler.
+          */}
+          <div className="grid grid-cols-4 gap-4">
             {text("birthDate", "Date de naissance", false, "date")}
+            <Field
+              label="Catégorie"
+              error={errors.category}
+              hint="Proposée d'après la date de naissance."
+            >
+              {(props) => (
+                <Select
+                  {...props}
+                  value={values.category}
+                  onChange={(e) => {
+                    setCategoryChosen(true);
+                    set({ category: e.target.value });
+                  }}
+                >
+                  <option value="">— Non renseignée —</option>
+                  {studentCategories.map((category) => (
+                    <option key={category} value={category}>
+                      {CATEGORY_LABELS[category]}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field label="Sexe" error={errors.sex}>
+              {(props) => (
+                <Select
+                  {...props}
+                  value={values.sex}
+                  onChange={(e) => set({ sex: e.target.value })}
+                >
+                  <option value="">— Non renseigné —</option>
+                  {studentSexes.map((sex) => (
+                    <option key={sex} value={sex}>
+                      {SEX_LABELS[sex]}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
             <Field label="Niveau" error={errors.levelId}>
               {(props) => (
                 <Select
@@ -359,6 +446,22 @@ export function StudentForm({
                   {levelOptions.map((level) => (
                     <option key={level.id} value={level.id}>
                       {level.label}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field label="Durée payée" error={errors.paidMinutes}>
+              {(props) => (
+                <Select
+                  {...props}
+                  value={values.paidMinutes}
+                  onChange={(e) => set({ paidMinutes: e.target.value })}
+                >
+                  <option value="">— Non renseignée —</option>
+                  {paidDurations.map((minutes) => (
+                    <option key={minutes} value={`${minutes}`}>
+                      {PAID_DURATION_LABELS[minutes]}
                     </option>
                   ))}
                 </Select>
@@ -452,7 +555,7 @@ function GroupChoiceLabel({ group, outOfRange }: { group: GroupListItem; outOfRa
       <span className="truncate">{group.name}</span>
       {range && <span className="whitespace-nowrap text-muted-foreground text-xs">· {range}</span>}
       <span className="text-muted-foreground text-xs">
-        {group.memberCount}/{group.maxSize}
+        {describeGroupSize(group.memberCount, group.maxSize)}
       </span>
       {outOfRange && (
         <span className="whitespace-nowrap text-amber-800 text-xs dark:text-amber-300">

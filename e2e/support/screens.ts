@@ -17,7 +17,7 @@ export const SCREENS: { path: string; ready: (page: Page) => Promise<void> }[] =
   },
   {
     path: "/#/referentiels/niveaux",
-    ready: (p) => expect(p.getByRole("button", { name: "Modifier Galaxie blanc" })).toBeVisible(),
+    ready: (p) => expect(p.getByRole("button", { name: "Modifier Baby tennis" })).toBeVisible(),
   },
   {
     path: "/#/referentiels/groupes",

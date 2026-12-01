@@ -71,6 +71,21 @@ export async function listGroupLessons(db: Db, groupId: string): Promise<Lesson[
     .orderBy(asc(lessons.weekday), asc(lessons.startTime));
 }
 
+/** Dates d'effet des cours de la saison, par groupe (indicateur « Aucun cours », §8). */
+export async function listSeasonLessonPeriods(
+  db: Db,
+  seasonId: string,
+): Promise<{ groupId: string; effectiveFrom: string; effectiveTo: string | null }[]> {
+  return db
+    .select({
+      groupId: lessons.groupId,
+      effectiveFrom: lessons.effectiveFrom,
+      effectiveTo: lessons.effectiveTo,
+    })
+    .from(lessons)
+    .where(eq(lessons.seasonId, seasonId));
+}
+
 /** Composition de tous les groupes de la saison (contrôle des élèves en double, §7). */
 export async function listMemberships(
   db: Db,

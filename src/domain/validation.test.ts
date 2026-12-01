@@ -4,6 +4,7 @@ import {
   groupSchema,
   instructorSchema,
   levelSchema,
+  type StudentFormValues,
   seasonSchema,
   studentSchema,
   validate,
@@ -16,9 +17,10 @@ const season = {
   displayStartTime: "08:00",
   displayEndTime: "22:00",
   displayedDays: [6, 1, 2, 3, 4, 5, 1],
+  lessonCourtsMax: "",
 };
 
-const student = {
+const student: StudentFormValues = {
   lastName: "Martin",
   firstName: "Léa",
   phone: "06 12 34 56 78",
@@ -28,14 +30,35 @@ const student = {
   email: "",
   guardianName: "",
   guardianPhone: "",
+  sex: "",
+  category: "",
+  paidMinutes: "",
 };
 
 describe("validation des fiches", () => {
   it("nettoie et convertit une saison valide", () => {
     expect(validate(seasonSchema, season)).toEqual({
       ok: true,
-      data: { ...season, name: "2026-2027", displayedDays: [1, 2, 3, 4, 5, 6] },
+      data: {
+        ...season,
+        name: "2026-2027",
+        displayedDays: [1, 2, 3, 4, 5, 6],
+        lessonCourtsMax: null,
+      },
     });
+  });
+
+  it("lit les courts réservés aux cours : vide ou de 1 à 99", () => {
+    const courts = (lessonCourtsMax: string) =>
+      validate(seasonSchema, { ...season, lessonCourtsMax });
+    expect(courts(" 2 ")).toMatchObject({ ok: true, data: { lessonCourtsMax: 2 } });
+    expect(courts("99")).toMatchObject({ ok: true, data: { lessonCourtsMax: 99 } });
+    for (const invalid of ["0", "-1", "100", "1,5", "deux"]) {
+      expect(courts(invalid)).toEqual({
+        ok: false,
+        errors: { lessonCourtsMax: "Nombre de courts invalide (de 1 à 99)." },
+      });
+    }
   });
 
   it("refuse une saison incohérente", () => {
@@ -161,6 +184,19 @@ describe("validation des fiches", () => {
     ).toEqual({ ok: false, errors: { maxSize: "Nombre d'élèves invalide." } });
   });
 
+  it("accepte un groupe sans effectif maximum", () => {
+    expect(
+      validate(groupSchema, {
+        name: "Mini tennis",
+        levelId: "",
+        minAge: "",
+        maxAge: "",
+        maxSize: "  ",
+        active: true,
+      }),
+    ).toMatchObject({ ok: true, data: { maxSize: null } });
+  });
+
   it("valide un élève (téléphone de l'élève ou du responsable)", () => {
     const result = validate(studentSchema, {
       ...student,
@@ -179,11 +215,37 @@ describe("validation des fiches", () => {
         email: "lea@exemple.fr",
         guardianName: null,
         guardianPhone: null,
+        sex: null,
+        category: null,
+        paidMinutes: null,
       },
     });
     expect(validate(studentSchema, { ...student, birthDate: "2015-02-30" })).toEqual({
       ok: false,
       errors: { birthDate: "Date invalide." },
+    });
+  });
+
+  it("enregistre sexe, catégorie et durée payée, facultatifs", () => {
+    expect(
+      validate(studentSchema, { ...student, sex: "F", category: "adult", paidMinutes: "90" }),
+    ).toMatchObject({ ok: true, data: { sex: "F", category: "adult", paidMinutes: 90 } });
+    expect(
+      validate(studentSchema, { ...student, sex: "M", category: "child", paidMinutes: "60" }),
+    ).toMatchObject({ ok: true, data: { sex: "M", category: "child", paidMinutes: 60 } });
+    expect(validate(studentSchema, student)).toMatchObject({
+      ok: true,
+      data: { sex: null, category: null, paidMinutes: null },
+    });
+    expect(
+      validate(studentSchema, { ...student, sex: "X", category: "teen", paidMinutes: "120" }),
+    ).toEqual({
+      ok: false,
+      errors: {
+        sex: "Sexe invalide.",
+        category: "Catégorie invalide.",
+        paidMinutes: "Durée invalide.",
+      },
     });
   });
 

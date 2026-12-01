@@ -163,7 +163,8 @@ export interface GroupRow {
   minAge: number | null;
   maxAge: number | null;
   memberCount: number;
-  maxSize: number;
+  /** Effectif maximum ; nul = sans limite (cellule vide). */
+  maxSize: number | null;
   active: boolean;
 }
 

@@ -39,6 +39,7 @@ import { deleteLevel, getLevelUsage, listLevels } from "./levels";
 import {
   createStudent,
   deleteStudent,
+  getStudent,
   getStudentAvailabilities,
   getStudentGroupIds,
   listStudents,
@@ -67,6 +68,9 @@ const student = (
   email: null,
   guardianName: null,
   guardianPhone: null,
+  sex: null,
+  category: null,
+  paidMinutes: null,
   ...extra,
 });
 
@@ -267,7 +271,7 @@ describe("référentiels de la saison", () => {
   describe("groupes et élèves", () => {
     it("compose un groupe et calcule son effectif", async () => {
       const levels = await listLevels(db);
-      const vert = levels.find((l) => l.label === "Galaxie vert");
+      const vert = levels.find((l) => l.label === "Mini tennis");
       const groupId = await createGroup(db, seasonId, {
         ...group("Galaxie vert 1"),
         levelId: vert?.id ?? null,
@@ -285,7 +289,7 @@ describe("référentiels de la saison", () => {
         (await listGroups(db, seasonId)).map((g) => [g.name, g.levelLabel, g.memberCount]),
       ).toEqual([
         ["Adultes", null, 0],
-        ["Galaxie vert 1", "Galaxie vert", 2],
+        ["Galaxie vert 1", "Mini tennis", 2],
       ]);
 
       await removeGroupMember(db, groupId, tom);
@@ -306,6 +310,36 @@ describe("référentiels de la saison", () => {
       expect(list[0]).toMatchObject({ fftRanking: "30/2" });
       expect(list[0]?.groups.map((g) => g.name)).toEqual(["Groupe 3"]);
       expect(await getStudentGroupIds(db, id)).toEqual([g3]);
+    });
+
+    it("enregistre, relit et efface sexe, catégorie et durée payée", async () => {
+      const id = await createStudent(
+        db,
+        seasonId,
+        student("Martin", "Léa", { sex: "F", category: "adult", paidMinutes: 90 }),
+      );
+      expect(await getStudent(db, id)).toMatchObject({
+        sex: "F",
+        category: "adult",
+        paidMinutes: 90,
+      });
+      await updateStudent(
+        db,
+        id,
+        student("Martin", "Léa", { sex: "M", category: "child", paidMinutes: 60 }),
+        [],
+      );
+      expect((await listStudents(db, seasonId))[0]).toMatchObject({
+        sex: "M",
+        category: "child",
+        paidMinutes: 60,
+      });
+      await updateStudent(db, id, student("Martin", "Léa"), []);
+      expect(await getStudent(db, id)).toMatchObject({
+        sex: null,
+        category: null,
+        paidMinutes: null,
+      });
     });
 
     it("n'enregistre rien si l'inscription dans un groupe échoue", async () => {

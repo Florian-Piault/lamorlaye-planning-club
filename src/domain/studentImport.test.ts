@@ -18,7 +18,10 @@ import {
   modifiedSinceImport,
   normalizeHeader,
   normalizePhone,
+  parseCategory,
   parseImportDate,
+  parsePaidMinutes,
+  parseSex,
   planImport,
   restoreMapping,
   toSavedMapping,
@@ -35,6 +38,9 @@ const HEADERS = [
   "Nom du responsable légal",
   "Téléphone du responsable",
   "Groupe",
+  "Sexe",
+  "Catégorie",
+  "Durée",
 ];
 
 /** Correspondance des colonnes de `HEADERS`, dans l'ordre. */
@@ -49,6 +55,9 @@ const MAPPING: ColumnMapping = {
   guardianName: 7,
   guardianPhone: 8,
   groups: 9,
+  sex: 10,
+  category: 11,
+  paidMinutes: 12,
 };
 
 const TODAY = new Date(2026, 9, 14);
@@ -66,6 +75,9 @@ function student(id: string, values: Partial<Student> = {}): Student {
     email: null,
     guardianName: null,
     guardianPhone: null,
+    sex: null,
+    category: null,
+    paidMinutes: null,
     createdAt: "2026-09-01T00:00:00.000Z",
     updatedAt: "2026-09-01T00:00:00.000Z",
     ...values,
@@ -103,6 +115,9 @@ function line(line: number, values: Partial<Record<keyof ColumnMapping, string>>
     guardianName: "",
     guardianPhone: "",
     groups: "",
+    sex: "",
+    category: "",
+    paidMinutes: "",
     ...values,
   };
   return row(
@@ -128,6 +143,26 @@ describe("correspondance des colonnes", () => {
     ).toMatchObject({ lastName: 0, firstName: 1, phone: 2, email: 3, guardianPhone: null });
     expect(guessMapping(["Nom", "Nom"])).toMatchObject({ lastName: 0, guardianName: null });
     expect(guessMapping(["Colonne A"])).toEqual(emptyMapping());
+  });
+
+  it("reconnaît les colonnes Sexe, Catégorie et Durée payée sous leurs noms usuels", () => {
+    expect(guessMapping(["Nom", "Prénom", "Sexe", "Catégorie", "Durée"])).toMatchObject({
+      sex: 2,
+      category: 3,
+      paidMinutes: 4,
+    });
+    expect(guessMapping(["Genre", "Enfant/Adulte", "Durée payée"])).toMatchObject({
+      sex: 0,
+      category: 1,
+      paidMinutes: 2,
+    });
+    expect(guessMapping(["F/G", "Formule"])).toMatchObject({ sex: 0, paidMinutes: 1 });
+    // « Durée du cours » désigne la durée, pas le groupe (synonyme « cours »).
+    expect(guessMapping(["Durée du cours", "Groupe"])).toMatchObject({
+      paidMinutes: 0,
+      groups: 1,
+    });
+    expect(fieldLabel("paidMinutes")).toBe("Durée payée");
   });
 
   it("normalise les en-têtes", () => {
@@ -214,6 +249,35 @@ describe("valeurs", () => {
     expect(normalizePhone("611223344")).toBe("0611223344");
     expect(normalizePhone(" 06 11 22 33 44 ")).toBe("06 11 22 33 44");
     expect(normalizePhone("+33611223344")).toBe("+33611223344");
+  });
+
+  it("reconnaît le sexe sans tenir compte de la casse ni des accents", () => {
+    for (const value of ["F", "f", "fille", "Fille", " FILLE "]) expect(parseSex(value)).toBe("F");
+    for (const value of ["M", "G", "g", "Garçon", "garcon", "GARÇON"]) {
+      expect(parseSex(value)).toBe("M");
+    }
+    expect(parseSex("X")).toBeNull();
+    expect(parseSex("Fi")).toBeNull();
+  });
+
+  it("reconnaît la catégorie enfant ou adulte", () => {
+    expect(parseCategory("enfant")).toBe("child");
+    expect(parseCategory("Enfant")).toBe("child");
+    expect(parseCategory("Adulte")).toBe("adult");
+    expect(parseCategory("ADULTE")).toBe("adult");
+    expect(parseCategory("Ado")).toBeNull();
+  });
+
+  it("reconnaît la durée payée en heures ou en minutes", () => {
+    for (const value of ["1h", "1H", "1h00", "60", "60 min", "1:00"]) {
+      expect(parsePaidMinutes(value)).toBe(60);
+    }
+    for (const value of ["1h30", "1 h 30", "1H30", "90", "90 min", "1:30", "1h30min"]) {
+      expect(parsePaidMinutes(value)).toBe(90);
+    }
+    for (const value of ["2h", "120", "45", "1h15", "une heure", "h30"]) {
+      expect(parsePaidMinutes(value)).toBeNull();
+    }
   });
 
   it("compare les identités sans casse ni accents", () => {
@@ -312,6 +376,57 @@ describe("planImport", () => {
     ]);
     expect(plan.unknownGroups).toEqual(["Inconnu", "Zumba"]);
     expect(plan.unknownLevels).toEqual(["Expert"]);
+  });
+
+  it("importe sexe, catégorie et durée payée, et laisse vide une valeur inconnue", () => {
+    const plan = planImport(
+      [
+        line(2, { sex: "Fille", category: "Adulte", paidMinutes: "1h30" }),
+        line(3, { firstName: "Tom", sex: "G", category: "enfant", paidMinutes: "60" }),
+        line(4, { firstName: "Max", sex: "?", category: "Ado", paidMinutes: "2h" }),
+        line(5, { firstName: "Léo" }),
+      ],
+      context,
+      options,
+    );
+    expect(plan.rows.map((r) => r.status)).toEqual(["create", "create", "create", "create"]);
+    const fields = (i: number) => {
+      const values = plan.rows[i]?.values;
+      return [values?.sex, values?.category, values?.paidMinutes];
+    };
+    expect(fields(0)).toEqual(["F", "adult", 90]);
+    expect(fields(1)).toEqual(["M", "child", 60]);
+    expect(fields(2)).toEqual([null, null, null]);
+    expect(fields(3)).toEqual([null, null, null]);
+    expect(plan.rows[0]?.warnings).toEqual([]);
+    expect(plan.rows[2]?.warnings).toEqual([
+      "Sexe inconnu « ? » : laissé vide.",
+      "Catégorie inconnue « Ado » : laissée vide.",
+      "Durée payée inconnue « 2h » : laissée vide.",
+    ]);
+    expect(plan.rows[3]?.warnings).toEqual([]);
+  });
+
+  it("met à jour sexe, catégorie et durée payée d'un élève déjà enregistré", () => {
+    const plan = planImport(
+      [
+        line(2, {
+          lastName: "Martin",
+          firstName: "Léa",
+          birthDate: "05/01/2015",
+          phone: "0611223344",
+          sex: "F",
+          category: "Enfant",
+          paidMinutes: "1 h 30",
+        }),
+      ],
+      { ...context, students: [context.students[0] as Student] },
+      { ...options, duplicates: "update" },
+    );
+    expect(plan.rows[0]).toMatchObject({
+      status: "update",
+      changes: { sex: "F", category: "child", paidMinutes: 90 },
+    });
   });
 
   it("ignore les élèves déjà enregistrés et les doublons du fichier", () => {

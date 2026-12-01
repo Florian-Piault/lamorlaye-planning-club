@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ageOn, describeAgeRange, groupAlerts, isInAgeRange, isMinor } from "./groups";
+import {
+  ageOn,
+  describeAgeRange,
+  describeGroupSize,
+  groupAlerts,
+  isInAgeRange,
+  isMinor,
+} from "./groups";
 
 describe("âge", () => {
   it("calcule l'âge en années révolues", () => {
@@ -61,5 +68,27 @@ describe("alertes de composition", () => {
       "2026-09-01",
     );
     expect(two.messages).toEqual(["2 élèves hors tranche d'âge"]);
+  });
+
+  it("ne signale aucun effectif dépassé sans maximum, quel que soit l'effectif", () => {
+    const members = Array.from({ length: 10 }, () => ({ birthDate: null }));
+    const free = groupAlerts({ ...limits, maxSize: null }, members, "2026-09-01");
+    expect(free.overCapacity).toBe(false);
+    expect(free.messages).toEqual([]);
+    // Même groupe avec un maximum : l'alerte reste.
+    const capped = groupAlerts({ ...limits, maxSize: 9 }, members, "2026-09-01");
+    expect(capped.overCapacity).toBe(true);
+    expect(capped.messages).toEqual(["10 / 9 élèves"]);
+  });
+});
+
+describe("effectif affiché", () => {
+  it("montre le ratio avec un maximum, le nombre d'élèves sans maximum", () => {
+    expect(describeGroupSize(3, 8)).toBe("3/8");
+    expect(describeGroupSize(3, 8, " / ")).toBe("3 / 8");
+    expect(describeGroupSize(10, null)).toBe("10 élèves");
+    expect(describeGroupSize(10, null, " / ")).toBe("10 élèves");
+    expect(describeGroupSize(1, null)).toBe("1 élève");
+    expect(describeGroupSize(0, null)).toBe("0 élève");
   });
 });

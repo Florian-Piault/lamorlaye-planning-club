@@ -362,6 +362,112 @@ describe("7. élèves hors disponibilités", () => {
   });
 });
 
+describe("8. courts réservés aux cours", () => {
+  const limited = (lessonCourtsMax: number | null | undefined) =>
+    createConflictIndex({ ...refs, lessonCourtsMax });
+  /** Cours du mercredi sur des courts et des moniteurs différents. */
+  const on = (id: string, courtId: string, start = 14 * 60, end = start + 60) =>
+    slot({ id, courtId, instructorId: `m-${id}`, start, end });
+  const limitMessages = (conflicts: Map<string, { kind: string; message: string }[]>) =>
+    [...conflicts.entries()].flatMap(([id, list]) =>
+      list.filter((c) => c.kind === "courts_limit").map((c) => `${id} : ${c.message}`),
+    );
+
+  it("ne dit rien tant que la limite est respectée", () => {
+    expect(detectConflicts([on("a", "c1"), on("b", "c2")], limited(2)).size).toBe(0);
+  });
+
+  it("avertit chacun des cours au-delà de la limite", () => {
+    const slots = [on("a", "c1"), on("b", "c2"), on("c", "c3"), on("d", "c4", 16 * 60)];
+    const conflicts = detectConflicts(slots, limited(2));
+    expect(limitMessages(conflicts)).toEqual([
+      "a : 3 courts occupés en même temps (2 réservés aux cours)",
+      "b : 3 courts occupés en même temps (2 réservés aux cours)",
+      "c : 3 courts occupés en même temps (2 réservés aux cours)",
+    ]);
+    expect(conflicts.get("a")).toEqual([
+      {
+        kind: "courts_limit",
+        message: "3 courts occupés en même temps (2 réservés aux cours)",
+        slotIds: ["b", "c"],
+      },
+    ]);
+    // Même avertissement pendant un glisser.
+    expect(detectSlotConflicts(on("c", "c3"), slots, limited(2))).toEqual([
+      {
+        kind: "courts_limit",
+        message: "3 courts occupés en même temps (2 réservés aux cours)",
+        slotIds: ["a", "b"],
+      },
+    ]);
+    expect(limitMessages(detectConflicts(slots.slice(0, 2), limited(1)))).toEqual([
+      "a : 2 courts occupés en même temps (1 réservé aux cours)",
+      "b : 2 courts occupés en même temps (1 réservé aux cours)",
+    ]);
+  });
+
+  it("avertit aussi le cours commencé avant le pic", () => {
+    // 13h30–15h00 sur le Court 1 ; à 14h00, deux cours arrivent sur les Courts 2 et 3.
+    const slots = [on("tot", "c1", 13 * 60 + 30, 15 * 60), on("b", "c2"), on("c", "c3")];
+    expect(limitMessages(detectConflicts(slots, limited(2)))).toEqual([
+      "tot : 3 courts occupés en même temps (2 réservés aux cours)",
+      "b : 3 courts occupés en même temps (2 réservés aux cours)",
+      "c : 3 courts occupés en même temps (2 réservés aux cours)",
+    ]);
+  });
+
+  it("ne contrôle rien quand le réglage est vide", () => {
+    const slots = [on("a", "c1"), on("b", "c2"), on("c", "c3")];
+    expect(detectConflicts(slots, limited(null)).size).toBe(0);
+    expect(detectConflicts(slots, limited(undefined)).size).toBe(0);
+    expect(detectConflicts(slots, index).size).toBe(0);
+  });
+
+  it("compte des courts distincts au même instant, pas des cours qui se suivent", () => {
+    // Deux cours qui se suivent sur le 3e court : jamais 3 courts à la fois.
+    expect(
+      detectConflicts(
+        [on("a", "c1", 14 * 60, 15 * 60 + 30), on("b", "c2"), on("c", "c3", 15 * 60)],
+        limited(2),
+      ).size,
+    ).toBe(0);
+    // Deux cours sur le même court comptent pour un court.
+    const sameCourt = detectConflicts([on("a", "c1"), on("b", "c1"), on("c", "c2")], limited(2));
+    expect(limitMessages(sameCourt)).toEqual([]);
+    expect(sameCourt.get("a")?.map((c) => c.kind)).toEqual(["court_occupied"]);
+  });
+
+  it("ne compte pas une séance annulée", () => {
+    const lessons = ["c1", "c2", "c3"].map((courtId) =>
+      lesson({
+        id: courtId,
+        courtId,
+        groupId: "g3",
+        instructorId: `m-${courtId}`,
+        startTime: "14:00",
+      }),
+    );
+    const week = (exceptions: Parameters<typeof weekOccurrences>[0]["exceptions"]) =>
+      detectConflicts(
+        slotsFromOccurrences(
+          weekOccurrences({ lessons, exceptions, closures: [], season: SEASON }, "2026-11-09"),
+        ),
+        limited(2),
+      );
+    expect(limitMessages(week([]))).toHaveLength(3);
+    const cancelled = week([
+      exception({
+        id: "x",
+        kind: "cancellation",
+        lessonId: "c3",
+        occurrenceDate: "2026-11-11",
+        cancellationReason: "rain",
+      }),
+    ]);
+    expect(limitMessages(cancelled)).toEqual([]);
+  });
+});
+
 describe("aperçu pendant un glisser", () => {
   it("ignore le cours déplacé lui-même parmi les autres", () => {
     const others = [
@@ -441,77 +547,6 @@ describe("semaine datée", () => {
   });
 });
 
-describe("performance", () => {
-  it("calcule les conflits d'une semaine de 150 cours en moins de 10 ms", () => {
-    // Volumétrie cible (§11.5) : 10 courts, 20 moniteurs, 60 groupes, 500 élèves.
-    const courts = Array.from({ length: 10 }, (_, i) => ({ id: `c${i}`, name: `Court ${i + 1}` }));
-    const instructors = Array.from({ length: 20 }, (_, i) => ({
-      id: `m${i}`,
-      firstName: `Moniteur ${i}`,
-      availabilities: [1, 2, 3, 4, 5, 6].map((weekday) => ({
-        weekday,
-        startTime: "09:00",
-        endTime: i % 2 === 0 ? "21:00" : "18:00",
-      })),
-      unavailabilities: [{ startsAt: "2026-11-11T08:00", endsAt: "2026-11-11T12:00" }],
-    }));
-    const groups = Array.from({ length: 60 }, (_, i) => ({
-      id: `g${i}`,
-      name: `Groupe ${i}`,
-      maxSize: 8,
-      minAge: 6 + (i % 10),
-      maxAge: 8 + (i % 10),
-    }));
-    const students = Array.from({ length: 500 }, (_, i) => ({
-      id: `e${i}`,
-      firstName: `Prénom ${i}`,
-      lastName: `Nom ${i}`,
-      birthDate: `${2008 + (i % 15)}-0${1 + (i % 9)}-15`,
-      // Un élève sur deux a des plages (le samedi matin) : le 7e contrôle travaille.
-      availabilities: i % 2 === 0 ? [{ weekday: 6, startTime: "09:00", endTime: "12:00" }] : [],
-    }));
-    const memberships = students.flatMap((s, i) => [
-      { groupId: `g${i % 60}`, studentId: s.id },
-      ...(i % 3 === 0 ? [{ groupId: `g${(i * 7) % 60}`, studentId: s.id }] : []),
-    ]);
-    const lessons = Array.from({ length: 150 }, (_, i) =>
-      lesson({
-        id: `l${i}`,
-        weekday: 1 + (i % 6),
-        startTime: `${String(9 + (i % 12)).padStart(2, "0")}:${i % 4 === 0 ? "30" : "00"}`,
-        durationMinutes: 60 + 15 * (i % 3),
-        courtId: `c${i % 10}`,
-        groupId: `g${i % 60}`,
-        instructorId: `m${i % 20}`,
-      }),
-    );
-    const source = { lessons, exceptions: [], closures: [], season: SEASON };
-    const references = {
-      courts,
-      instructors,
-      groups,
-      students,
-      memberships,
-      referenceDate: SEASON.startDate,
-    };
-
-    const run = () => {
-      const slots = slotsFromOccurrences(weekOccurrences(source, "2026-11-09"));
-      return detectConflicts(slots, createConflictIndex(references));
-    };
-    const result = run();
-    expect(result.size).toBeGreaterThan(0);
-    for (let i = 0; i < 5; i++) run();
-    const timings = Array.from({ length: 21 }, () => {
-      const start = performance.now();
-      run();
-      return performance.now() - start;
-    }).sort((a, b) => a - b);
-    const median = timings[10] as number;
-    expect(median).toBeLessThan(10);
-  });
-});
-
 describe("relecture L2 : cas limites des conflits", () => {
   it("une indisponibilité qui se termine au début du cours n'est pas un conflit", () => {
     const at = (endsAt: string, startsAt = "2026-11-11T08:00") =>
@@ -553,11 +588,14 @@ describe("relecture L2 : cas limites des conflits", () => {
         instructorId: `m${1 + random(3)}`,
       });
     });
-    const all = detectConflicts(slots, index);
-    for (const s of slots) {
-      const single = detectSlotConflicts(s, slots, index);
-      const sortKey = (c: { kind: string; message: string }) => `${c.kind}|${c.message}`;
-      expect((all.get(s.id) ?? []).map(sortKey).sort()).toEqual(single.map(sortKey).sort());
+    // Avec et sans limite de courts (contrôle 8).
+    for (const checked of [index, createConflictIndex({ ...refs, lessonCourtsMax: 1 })]) {
+      const all = detectConflicts(slots, checked);
+      for (const s of slots) {
+        const single = detectSlotConflicts(s, slots, checked);
+        const sortKey = (c: { kind: string; message: string }) => `${c.kind}|${c.message}`;
+        expect((all.get(s.id) ?? []).map(sortKey).sort()).toEqual(single.map(sortKey).sort());
+      }
     }
   });
 });
