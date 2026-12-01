@@ -45,7 +45,9 @@ async function pagesText(bytes: Uint8Array): Promise<string[]> {
   return pages;
 }
 
-describe("rendu des PDF", () => {
+// Délai allongé : le premier rendu charge le moteur et les polices, et la CI le
+// mesure sous couverture, sur un poste partagé (5 s dépassées, 1,3 s en local).
+describe("rendu des PDF", { timeout: 30_000 }, () => {
   it("produit le planning de la semaine datée en A4 et en A3", async () => {
     const sheet = buildWeekSheet(context());
     const a4 = await renderPdf({ kind: "week", sheet, paper: "A4" }, meta);
