@@ -627,7 +627,7 @@ test.describe("grille semaine type", () => {
     ]);
   });
 
-  test("reste fluide pendant un glisser avec 150 cours", async ({ page }) => {
+  test("ne redessine aucun cours pendant un glisser avec 150 cours", async ({ page }) => {
     const courts = Array.from({ length: 10 }, (_, i) => ({
       name: `Court ${i + 1}`,
       kind: "indoor" as const,
@@ -667,14 +667,10 @@ test.describe("grille semaine type", () => {
       });
     });
 
-    const moves = 30;
-    const durations: number[] = [];
-    for (let i = 1; i <= moves; i++) {
-      const started = Date.now();
+    for (let i = 1; i <= 30; i++) {
       await page.mouse.move(from.x + i * 7, from.y + 8 + i * 5);
       // Attend l'image suivante : le retour visuel est affiché.
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
-      durations.push(Date.now() - started);
     }
     await expect(page.getByTestId("lesson-ghost")).toBeVisible();
     const mutations = await page.evaluate(
@@ -683,13 +679,8 @@ test.describe("grille semaine type", () => {
     await page.keyboard.press("Escape");
     await page.mouse.up();
 
-    const average = durations.reduce((a, b) => a + b, 0) / moves;
-    test.info().annotations.push({
-      type: "performance",
-      description: `${average.toFixed(1)} ms par mouvement (max ${Math.max(...durations)} ms)`,
-    });
     expect(mutations).toBe(0);
-    // §11.5 : retour visuel perçu comme instantané (< 100 ms).
-    expect(average).toBeLessThan(100);
+    // Le temps de réponse (< 100 ms, §11.5) se mesure à part, dans `charge.perf.spec.ts`
+    // (`pnpm test:perf`) : sur un poste partagé de la CI, il varie d'un lancement à l'autre.
   });
 });
