@@ -4,7 +4,14 @@ Toutes les évolutions notables de Kairos sont consignées ici. Le format suit [
 
 ## [Non publié]
 
-Disponibilités des élèves (spec `.plan/disponibilites-eleves/spec.md`, lots L17 à L22 de `.plan/disponibilites-eleves/lots.md`, traçabilité `docs/TRACABILITE-V1.2.md`). Nouvelle table des plages d'élève (migration automatique `0006`, précédée d'une sauvegarde « Avant mise à jour ») ; aucune table existante n'est modifiée.
+## [1.2.0] - 2026-12-02
+
+Deux chantiers :
+
+- **Disponibilités des élèves** (spec `.plan/disponibilites-eleves/spec.md`, lots L17 à L22 de `.plan/disponibilites-eleves/lots.md`, traçabilité `docs/TRACABILITE-V1.2.md`). Ces lots figuraient déjà dans les installateurs 1.1.0 publiés le 4/11/2026, sans être annoncés.
+- **Retours du club** (spec `.plan/retours-club/spec.md`, lots L23 à L28 de `.plan/retours-club/lots.md`, traçabilité `docs/TRACABILITE-V1.3.md`). Les propositions pour tous les groupes (L29) et les finitions (L30) viendront dans une version suivante.
+
+Migrations automatiques `0006` à `0009`, précédées d'une sauvegarde « Avant mise à jour » : plages d'élève, courts réservés aux cours, niveaux du club et effectif facultatif, sexe, catégorie et durée payée de l'élève. Les données existantes sont conservées.
 
 ### Ajouté
 
@@ -15,11 +22,22 @@ Disponibilités des élèves (spec `.plan/disponibilites-eleves/spec.md`, lots L
 - **Composition des groupes** (L20) : parmi les élèves à ajouter, ceux qui sont disponibles pour tous les cours du groupe passent en tête ; les autres portent le badge « hors disponibilités », avec en bulle le cours qui coince (« Hors disponibilités : mercredi 14:00–15:00 »). L'ajout reste possible ; les membres concernés sont signalés dans « Élèves du groupe ».
 - **Ombrage pendant le glisser** (L21) : en déplaçant un cours, ou en sélectionnant un créneau quand un groupe est choisi dans le filtre « Groupe », les moments où des élèves du groupe ne sont pas disponibles sont ombrés en aplat ambré, plus foncé selon leur nombre (1, 2, 3–4, 5 et plus), avec la pastille « Zones ombrées : élèves de … ». Distinct des zones rayées du moniteur, avec lesquelles il peut s'afficher ; il disparaît à la fin du geste.
 - Duplication de saison, export RGPD (« disponibilités » de chaque saison), suppression définitive et sauvegardes couvrent les horaires des élèves (L17).
+- **Sexe, catégorie et durée payée de l'élève** (L23) : trois champs facultatifs dans la fiche élève, catégorie (enfant / adulte) proposée d'après la date de naissance ; colonnes et filtres « Catégorie » et « Durée payée » dans la liste ; reconnus à l'import (« F », « fille », « Garçon », « 1h30 », « 90 »…), avec un avertissement de ligne sur valeur inconnue ; repris par la duplication de saison, l'export RGPD et les sauvegardes.
+- **Contrôles en composant un groupe** (L25) : badge « durée différente » sur les élèves dont la durée payée ne correspond pas à celle des cours du groupe (durée du cours en bulle), membres concernés signalés, et ligne de répartition sous « Élèves du groupe » (« 2 filles, 1 garçon · 3 enfants »). L'ajout reste possible.
+- **Restitution** (L26) : liste des groupes avec compteur total, filtre « Niveau », décompte par niveau et indicateur « Aucun cours » ; « Sans groupe » dans le filtre « Groupe » de la liste des élèves.
+- **Limite de courts simultanés** (L27) : réglage « Courts réservés aux cours » dans la fiche de la saison (recopié à la duplication) ; au-delà, chaque cours concerné porte l'avertissement « N courts occupés en même temps (M réservés aux cours) ». Jamais bloquant.
+- **Proposer des créneaux** (L28) : depuis la page d'un groupe ou depuis la grille (groupe choisi dans le filtre), une liste classée d'au plus 10 créneaux tenant compte des disponibilités des élèves et des moniteurs, des courts libres et de la limite de courts ; durée modifiable avant calcul ; choisir un créneau ouvre « Nouveau cours » pré-rempli (jour, heure, durée, court, moniteur, groupe).
 
 ### Modifié
 
 - La frise des disponibilités devient un composant commun aux moniteurs et aux élèves ; la saisie côté moniteur ne change pas (L18).
 - Filtre « Groupe » de la grille : la sélection d'un créneau pré-remplit ce groupe dans « Nouveau cours » et montre ses avertissements dans l'infobulle (L21).
+- **Niveaux du club** (L24) : les nouvelles bases proposent Baby tennis, Mini tennis, Initiation, Perfectionnement et Entraînement ; sur une base existante, les anciens niveaux par défaut sont supprimés s'ils sont inutilisés, désactivés sinon.
+- **Effectif maximum facultatif** (L24) : « Élèves au maximum » n'a plus de valeur par défaut ; sans maximum, l'effectif s'affiche « N élèves » (listes, page du groupe, panneau du cours, grille, PDF), sans alerte « Groupe trop plein », et la feuille d'appel garde 2 lignes vierges. Un groupe créé à l'import n'a plus de maximum.
+
+### Corrigé
+
+- Saisie en série : « Enregistrer et suivant » répond à ⌘ ↩ comme à Ctrl+Entrée, quel que soit le système annoncé par le navigateur.
 
 ### Limites connues
 
