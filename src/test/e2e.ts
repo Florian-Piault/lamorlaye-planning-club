@@ -58,6 +58,8 @@ export interface SeedStudentDetails {
   paidMinutes?: PaidDuration;
   /** Date de naissance `AAAA-MM-JJ`. */
   birthDate?: string;
+  /** Niveau (libellé du référentiel). */
+  level?: string;
 }
 
 export interface SeedLesson {
@@ -86,6 +88,8 @@ export interface SeedPlanning {
   studentAvailability?: Record<string, [number, string, string][]>;
   /** Tranche d'âge des niveaux du référentiel, par libellé (sans tranche par défaut). */
   levelRanges?: Record<string, { minAge?: number; maxAge?: number }>;
+  /** Taille des groupes de la saison (par défaut : celle de la fiche, 4 et 6). */
+  groupSizes?: { child?: number; adult?: number };
   /** Catégorie et durée payée des élèves, par prénom (non renseignés par défaut). */
   studentDetails?: Record<string, SeedStudentDetails>;
   /** Périodes de fermeture (bornes incluses). */
@@ -252,6 +256,15 @@ export async function seedPlanning(spec: SeedPlanning): Promise<void> {
         .values({ instructorId, weekday, startTime, endTime });
     }
   }
+  if (spec.groupSizes) {
+    await db
+      .update(seasons)
+      .set({
+        childGroupSize: spec.groupSizes.child ?? season.childGroupSize,
+        adultGroupSize: spec.groupSizes.adult ?? season.adultGroupSize,
+      })
+      .where(eq(seasons.id, season.id));
+  }
   const levelIds = new Map(
     (await db.select({ id: levels.id, label: levels.label }).from(levels)).map((l) => [
       l.label,
@@ -296,6 +309,7 @@ export async function seedPlanning(spec: SeedPlanning): Promise<void> {
           category: details?.category ?? null,
           paidMinutes: details?.paidMinutes ?? null,
           birthDate: details?.birthDate ?? null,
+          levelId: details?.level ? levelIdOf(details.level) : null,
         });
       }
       await db.insert(groupStudents).values({ groupId, studentId: id(`student:${firstName}`) });
@@ -316,6 +330,7 @@ export async function seedPlanning(spec: SeedPlanning): Promise<void> {
       category: details?.category ?? null,
       paidMinutes: details?.paidMinutes ?? null,
       birthDate: details?.birthDate ?? null,
+      levelId: details?.level ? levelIdOf(details.level) : null,
     });
   }
   for (const [firstName, slots] of Object.entries(spec.studentAvailability ?? {})) {

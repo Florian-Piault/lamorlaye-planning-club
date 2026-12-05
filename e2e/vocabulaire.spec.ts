@@ -7,6 +7,15 @@ import {
   visibleText,
 } from "./support/a11y";
 import {
+  ADULTS,
+  MINI,
+  moveStudent,
+  openComposeDialog,
+  openCompositionClub,
+  proposedGroup,
+  withoutGroupBanner,
+} from "./support/composition";
+import {
   createLessonWithPanel,
   createSeason,
   demoClub,
@@ -220,6 +229,25 @@ test.describe("vocabulaire", () => {
     await modes(page).getByRole("button", { name: "Une semaine précise" }).click();
     await expect(planningTip(page)).toHaveAttribute("data-context", "other");
     expect(await forbiddenTerms(page), "astuce semaine précise").toEqual([]);
+  });
+
+  test("composer les groupes (L36) : aucun terme retiré", async ({ page }) => {
+    await openCompositionClub(page);
+    await expect(withoutGroupBanner(page)).toContainText("9 élèves sans groupe");
+    expect(await forbiddenTerms(page), "encart des élèves sans groupe").toEqual([]);
+
+    // Fenêtre avec un groupe trop plein, un incomplet, un non placé et un retiré à la main.
+    const dialog = await openComposeDialog(page);
+    await moveStudent(proposedGroup(dialog, MINI), "Léa Test", `${ADULTS} (4 / 4)`);
+    await expect(proposedGroup(dialog, ADULTS).getByTestId("group-size")).toHaveText(
+      "5 / 4 · trop plein",
+    );
+    await moveStudent(proposedGroup(dialog, MINI), "Tom Test", "Non placé");
+    await expect(proposedGroup(dialog, MINI).getByTestId("group-size")).toHaveText(
+      "Incomplet : 2 / 4",
+    );
+    await expect(dialog.getByText("Retiré à la main")).toBeVisible();
+    expect(await forbiddenTerms(page), "fenêtre « Composer les groupes »").toEqual([]);
   });
 
   test("la barre de mode dit toujours la portée des changements", async ({ page }) => {

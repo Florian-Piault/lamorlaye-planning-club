@@ -8,6 +8,15 @@ import {
   weakFocus,
 } from "./support/a11y";
 import {
+  ADULTS,
+  MINI,
+  moveStudent,
+  openComposeDialog,
+  openCompositionClub,
+  proposedGroup,
+  withoutGroupBanner,
+} from "./support/composition";
+import {
   createSeason,
   demoClub,
   goToPlanning,
@@ -447,6 +456,58 @@ for (const colorScheme of ["light", "dark"] as const) {
       // Entrée suit l'action.
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/#\/referentiels\/courts$/);
+    });
+  });
+}
+
+/**
+ * Fenêtre « Composer les groupes » (lot L36) : contrastes, icônes et noms dans
+ * les deux thèmes, encart compris ; chaque « Déplacer vers… » nomme son élève.
+ */
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`composer les groupes, thème ${colorScheme === "light" ? "clair" : "sombre"}`, () => {
+    test.use({ colorScheme });
+
+    test("encart et fenêtre : contrastes, noms, et « Déplacer vers… » au nom de l'élève", async ({
+      page,
+    }) => {
+      await openCompositionClub(page);
+      await expect(withoutGroupBanner(page)).toBeVisible();
+      await audit(page, "encart des élèves sans groupe");
+
+      const dialog = await openComposeDialog(page);
+      // Un groupe trop plein décoché, un groupe incomplet, un non placé : tous les états.
+      await moveStudent(proposedGroup(dialog, MINI), "Léa Test", `${ADULTS} (4 / 4)`);
+      await expect(proposedGroup(dialog, ADULTS).getByTestId("group-size")).toHaveText(
+        "5 / 4 · trop plein",
+      );
+      await proposedGroup(dialog, ADULTS)
+        .getByRole("checkbox", { name: `Créer ${ADULTS}` })
+        .uncheck();
+      await expect(dialog.getByRole("button", { name: "Créer 1 groupe" })).toBeVisible();
+      await audit(page, "fenêtre « Composer les groupes »");
+
+      // Neuf élèves, neuf listes « Déplacer vers… », chacune au nom de son élève.
+      const moves = dialog.getByRole("combobox");
+      await expect(moves).toHaveCount(9);
+      const names = [
+        "Noé Test",
+        "Tom Test",
+        "Zoé Test",
+        "Anne Test",
+        "Éric Test",
+        "Paul Test",
+        "Rémi Test",
+        "Léa Test",
+        "Inès Test",
+      ];
+      for (const [i, name] of names.entries()) {
+        await expect(moves.nth(i)).toHaveAccessibleName(`Déplacer ${name} vers…`);
+        // Le bouton qui applique le choix porte aussi le nom de l'élève.
+        await expect(
+          dialog.getByRole("button", { name: `Déplacer ${name}`, exact: true }),
+        ).toHaveCount(1);
+      }
     });
   });
 }
