@@ -31,6 +31,7 @@ const SINCE_V1_0 = [
   "0009_student_sex_category_paid_minutes",
   "0010_season_group_sizes",
   "0011_student_drop_sex",
+  "0012_level_age_range",
 ];
 
 let driver: SqlDriver | undefined;
@@ -315,6 +316,7 @@ describe("migration 0006 : disponibilités des élèves", () => {
       "0009_student_sex_category_paid_minutes",
       "0010_season_group_sizes",
       "0011_student_drop_sex",
+      "0012_level_age_range",
     ]);
     expect(await dumpColumns(d, "students", studentColumns)).toEqual(before.students);
     expect(await dump(d, "group_students")).toEqual(before.memberships);
@@ -415,6 +417,7 @@ describe("migration 0007 : courts réservés aux cours", () => {
       "0009_student_sex_category_paid_minutes",
       "0010_season_group_sizes",
       "0011_student_drop_sex",
+      "0012_level_age_range",
     ]);
     expect(
       await d.query("SELECT id, name, status, displayed_days FROM seasons ORDER BY id"),
@@ -796,7 +799,11 @@ describe("migration 0010 : taille des groupes", () => {
     expect(before.seasons).toHaveLength(2);
     expect(before.memberships).toHaveLength(3);
 
-    expect(await migrate(d)).toEqual(["0010_season_group_sizes", "0011_student_drop_sex"]);
+    expect(await migrate(d)).toEqual([
+      "0010_season_group_sizes",
+      "0011_student_drop_sex",
+      "0012_level_age_range",
+    ]);
 
     expect(await dumpColumns(d, "seasons", seasonColumns)).toEqual(before.seasons);
     expect(await dump(d, "groups")).toEqual(before.groups);
@@ -876,7 +883,11 @@ describe("migration 0011 : retrait du sexe de l'élève", () => {
       expect.arrayContaining(["students_archived_update", "group_students_archived_delete"]),
     );
 
-    expect(await migrate(d)).toEqual(["0010_season_group_sizes", "0011_student_drop_sex"]);
+    expect(await migrate(d)).toEqual([
+      "0010_season_group_sizes",
+      "0011_student_drop_sex",
+      "0012_level_age_range",
+    ]);
 
     expect(await columnsOf(d, "students")).toEqual(kept);
     expect(await dump(d, "students")).toEqual(before.students);
@@ -911,5 +922,63 @@ describe("migration 0011 : retrait du sexe de l'élève", () => {
     await d.run("DELETE FROM students WHERE id = 'e3'");
     expect(await d.query("SELECT id FROM student_availabilities")).toEqual([["p2"]]);
     expect(await d.query("SELECT id FROM group_students WHERE student_id = 'e3'")).toEqual([]);
+  });
+});
+
+describe("migration 0012 : tranche d'âge des niveaux", () => {
+  /** Base des migrations 0000 à 0011, remplie : niveaux utilisés par des groupes et des élèves. */
+  async function v1_4Database(): Promise<SqlDriver> {
+    const d = await v1Database();
+    await migrate(
+      d,
+      bundledMigrations.filter((m) => m.tag < "0012"),
+    );
+    return d;
+  }
+
+  it("donne une tranche vide aux niveaux existants, sans toucher aux groupes ni aux élèves", async () => {
+    const d = await v1_4Database();
+    driver = d;
+    const levelColumns = await columnsOf(d, "levels");
+    const before = {
+      levels: await dump(d, "levels"),
+      groups: await dump(d, "groups"),
+      students: await dump(d, "students"),
+      memberships: await dump(d, "group_students"),
+      triggers: await triggers(d),
+    };
+    // Les 5 niveaux du club et l'ancien niveau utilisé, archivé par 0008.
+    expect(before.levels).toHaveLength(6);
+    // Niveaux utilisés : une table recréée ôterait leur niveau aux groupes et aux élèves.
+    expect(await d.query("SELECT count(*) FROM groups WHERE level_id IS NOT NULL")).toEqual([[2]]);
+
+    expect(await migrate(d)).toEqual(["0012_level_age_range"]);
+
+    expect(await dumpColumns(d, "levels", levelColumns)).toEqual(before.levels);
+    expect(await d.query("SELECT min_age, max_age FROM levels")).toEqual(
+      before.levels.map(() => [null, null]),
+    );
+    expect(await dump(d, "groups")).toEqual(before.groups);
+    expect(await dump(d, "students")).toEqual(before.students);
+    expect(await dump(d, "group_students")).toEqual(before.memberships);
+    expect(await triggers(d)).toEqual(before.triggers);
+    expect(await d.query("PRAGMA foreign_key_check")).toEqual([]);
+    expect(await d.query("PRAGMA integrity_check")).toEqual([["ok"]]);
+  });
+
+  it("refuse une tranche dont le minimum dépasse le maximum, comme celle du groupe", async () => {
+    const d = await v1_4Database();
+    driver = d;
+    await migrate(d);
+    const [[id]] = (await d.query("SELECT id FROM levels ORDER BY sort_order")) as [[string]];
+    const set = (minAge: string, maxAge: string) =>
+      d.run(`UPDATE levels SET min_age = ${minAge}, max_age = ${maxAge} WHERE id = ?`, [id]);
+    await expect(set("5", "4")).rejects.toThrow(/levels_age_range_check/);
+    await set("NULL", "4");
+    await set("18", "NULL");
+    await set("3", "4");
+    expect(await d.query("SELECT min_age, max_age FROM levels WHERE id = ?", [id])).toEqual([
+      [3, 4],
+    ]);
   });
 });

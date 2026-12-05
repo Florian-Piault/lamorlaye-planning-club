@@ -212,6 +212,14 @@ export const levels = sqliteTable("levels", {
   label: text().notNull(),
   sortOrder: integer().notNull().default(0),
   active: flag().notNull().default(true),
+  /**
+   * Tranche d'âge du niveau (facultative), sur le modèle de celle du groupe.
+   * Contrôle « minimum ≤ maximum » posé sur la colonne `max_age` par la
+   * migration 0012 (un contrôle de table ferait recréer `levels`, dont groupes
+   * et élèves dépendent), comme pour `lessonCourtsMax`.
+   */
+  minAge: integer(),
+  maxAge: integer(),
   ...timestamps,
 });
 

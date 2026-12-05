@@ -7,7 +7,7 @@ import { seedFullSeason } from "@/test/fixtures";
 import type { AppDatabase } from "..";
 import { onDataChange } from "../changes";
 import { lessons, seasons } from "../schema";
-import { createLevel, listLevels, reorderLevels } from "./levels";
+import { createLevel, listLevels, reorderLevels, updateLevel } from "./levels";
 import {
   countSeasonContents,
   createSeason,
@@ -112,10 +112,29 @@ describe("niveaux", () => {
     // La migration et la liste du domaine restent identiques.
     expect(levels.map((l) => l.label)).toEqual(DEFAULT_LEVELS);
     expect(levels.every((l) => l.active)).toBe(true);
+    // Aucune tranche d'âge inventée (§3.5 bis).
+    expect(levels.every((l) => l.minAge === null && l.maxAge === null)).toBe(true);
+  });
+
+  it("enregistre la tranche d'âge d'un niveau", async () => {
+    const [baby] = await listLevels(database.db);
+    if (!baby) throw new Error("Aucun niveau");
+    await updateLevel(database.db, baby.id, {
+      label: baby.label,
+      minAge: 3,
+      maxAge: 4,
+      active: true,
+    });
+    expect((await listLevels(database.db))[0]).toMatchObject({ minAge: 3, maxAge: 4 });
   });
 
   it("ajoute un niveau en fin de liste et réordonne", async () => {
-    const id = await createLevel(database.db, { label: "Loisir", active: true });
+    const id = await createLevel(database.db, {
+      label: "Loisir",
+      minAge: null,
+      maxAge: null,
+      active: true,
+    });
     let levels = await listLevels(database.db);
     expect(levels.at(-1)).toMatchObject({ id, label: "Loisir", sortOrder: DEFAULT_LEVELS.length });
 

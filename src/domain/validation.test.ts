@@ -115,10 +115,24 @@ describe("validation des fiches", () => {
       ok: false,
       errors: { name: "Le nom du court est obligatoire." },
     });
-    expect(validate(levelSchema, { label: " Galaxie vert ", active: true })).toEqual({
+    expect(
+      validate(levelSchema, { label: " Galaxie vert ", minAge: "", maxAge: "", active: true }),
+    ).toEqual({
       ok: true,
-      data: { label: "Galaxie vert", active: true },
+      data: { label: "Galaxie vert", minAge: null, maxAge: null, active: true },
     });
+  });
+
+  it("valide la tranche d'âge d'un niveau comme celle d'un groupe", () => {
+    const level = (minAge: string, maxAge: string) =>
+      validate(levelSchema, { label: "Baby tennis", minAge, maxAge, active: true });
+    expect(level("3", "4")).toMatchObject({ ok: true, data: { minAge: 3, maxAge: 4 } });
+    expect(level("18", "")).toMatchObject({ ok: true, data: { minAge: 18, maxAge: null } });
+    expect(level("5", "4")).toEqual({
+      ok: false,
+      errors: { maxAge: "L'âge maximum doit être supérieur à l'âge minimum." },
+    });
+    expect(level("trois", "")).toEqual({ ok: false, errors: { minAge: "Âge invalide." } });
   });
 
   it("valide un moniteur (couleur normalisée, champs optionnels vides → null)", () => {

@@ -20,6 +20,7 @@ import {
   updateLevel,
 } from "@/db/repositories/levels";
 import type { Level } from "@/db/schema";
+import { levelRangeLabel } from "@/domain/duplicates";
 import { type LevelFormValues, type LevelInput, levelSchema, validate } from "@/domain/validation";
 import { errorMessage, useLoader } from "@/hooks/useLoader";
 import { DeleteAction } from "../components/DeleteAction";
@@ -79,7 +80,7 @@ export function LevelsTab() {
         readOnly={readOnly}
         renderItem={(level) => (
           <>
-            <span className="flex-1 truncate font-medium">{level.label}</span>
+            <LevelName level={level} />
             <StatusBadge active={level.active} />
             {!readOnly && (
               <>
@@ -117,8 +118,13 @@ export function LevelsTab() {
           <LevelForm
             initialValues={
               editing.mode === "edit"
-                ? { label: editing.level.label, active: editing.level.active }
-                : { label: "", active: true }
+                ? {
+                    label: editing.level.label,
+                    minAge: editing.level.minAge?.toString() ?? "",
+                    maxAge: editing.level.maxAge?.toString() ?? "",
+                    active: editing.level.active,
+                  }
+                : { label: "", minAge: "", maxAge: "", active: true }
             }
             onCancel={() => setEditing(null)}
             onSubmit={async (input) => {
@@ -131,6 +137,17 @@ export function LevelsTab() {
         )}
       </Dialog>
     </section>
+  );
+}
+
+/** Libellé du niveau suivi de sa tranche d'âge, s'il en a une (« Baby tennis · 3–4 ans »). */
+function LevelName({ level }: { level: Level }) {
+  const range = levelRangeLabel(level);
+  return (
+    <span className="flex-1 truncate">
+      <span className="font-medium">{level.label}</span>
+      {range && <span className="text-muted-foreground text-sm"> · {range}</span>}
+    </span>
   );
 }
 
@@ -168,6 +185,29 @@ function LevelForm({ initialValues, onSubmit, onCancel }: LevelFormProps) {
           <Input {...props} value={values.label} onChange={(e) => set({ label: e.target.value })} />
         )}
       </Field>
+      {/* Tranche facultative, saisie comme celle du groupe ; elle pré-remplit celle des groupes. */}
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Âge minimum" error={errors.minAge}>
+          {(props) => (
+            <Input
+              {...props}
+              inputMode="numeric"
+              value={values.minAge}
+              onChange={(e) => set({ minAge: e.target.value })}
+            />
+          )}
+        </Field>
+        <Field label="Âge maximum" error={errors.maxAge}>
+          {(props) => (
+            <Input
+              {...props}
+              inputMode="numeric"
+              value={values.maxAge}
+              onChange={(e) => set({ maxAge: e.target.value })}
+            />
+          )}
+        </Field>
+      </div>
       <Checkbox
         label="Actif (proposé dans les fiches)"
         checked={values.active}

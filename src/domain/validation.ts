@@ -134,30 +134,45 @@ export const instructorSchema = z.object({
   active: z.boolean(),
 });
 
-export const levelSchema = z.object({
-  label: requiredText("Le libellé est obligatoire."),
-  active: z.boolean(),
-});
+/** Tranche d'âge facultative (groupe, niveau). */
+const ageRange = {
+  minAge: optionalInteger(0, 99, "Âge invalide."),
+  maxAge: optionalInteger(0, 99, "Âge invalide."),
+};
+
+/** Le maximum d'une tranche ne précède pas son minimum (même contrôle en base). */
+function checkAgeRange(
+  value: { minAge: number | null; maxAge: number | null },
+  ctx: z.RefinementCtx,
+) {
+  if (value.minAge !== null && value.maxAge !== null && value.minAge > value.maxAge) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["maxAge"],
+      message: "L'âge maximum doit être supérieur à l'âge minimum.",
+    });
+  }
+}
+
+/** Niveau (§3.5 bis) : libellé obligatoire, tranche d'âge facultative. */
+export const levelSchema = z
+  .object({
+    label: requiredText("Le libellé est obligatoire."),
+    ...ageRange,
+    active: z.boolean(),
+  })
+  .superRefine(checkAgeRange);
 
 export const groupSchema = z
   .object({
     name: requiredText("Le nom du groupe est obligatoire."),
     levelId: optionalId,
-    minAge: optionalInteger(0, 99, "Âge invalide."),
-    maxAge: optionalInteger(0, 99, "Âge invalide."),
+    ...ageRange,
     /** Facultatif : vide = pas de limite. */
     maxSize: optionalInteger(1, 99, "Nombre d'élèves invalide."),
     active: z.boolean(),
   })
-  .superRefine((value, ctx) => {
-    if (value.minAge !== null && value.maxAge !== null && value.minAge > value.maxAge) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["maxAge"],
-        message: "L'âge maximum doit être supérieur à l'âge minimum.",
-      });
-    }
-  });
+  .superRefine(checkAgeRange);
 
 /**
  * Fiche élève (§3.5) : nom et prénom obligatoires ; au moins un téléphone,

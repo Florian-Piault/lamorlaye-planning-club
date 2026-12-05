@@ -6,8 +6,10 @@ import {
   matchesStudentFilters,
   NO_GROUP,
   proposeCategory,
+  proposeLevel,
   splitFullName,
   suggestLevel,
+  suggestLevelByAge,
 } from "./students";
 
 describe("téléphone de l'élève ou du responsable légal", () => {
@@ -43,6 +45,73 @@ describe("niveau proposé depuis les groupes", () => {
     expect(suggestLevel(["g1"], groups)).toBeNull();
     expect(suggestLevel([], groups)).toBeNull();
     expect(suggestLevel(["inconnu"], groups)).toBeNull();
+  });
+});
+
+describe("niveau proposé d'après l'âge (tranche des niveaux)", () => {
+  const SEASON = "2026-09-01";
+  const level = (id: string, minAge: number | null, maxAge: number | null, active = true) => ({
+    id,
+    active,
+    minAge,
+    maxAge,
+  });
+  const baby = level("baby", 3, 4);
+  const mini = level("mini", 5, 6);
+  const initiation = level("init", 6, 10);
+  const entrainement = level("entr", null, null);
+  const levels = [baby, mini, initiation, entrainement];
+  const groups = [
+    { id: "g-mini", levelId: "mini" },
+    { id: "g-sans", levelId: null },
+  ];
+  /** 4 ans au 1er septembre 2026. */
+  const fourYears = { birthDate: "2022-03-12", seasonStartDate: SEASON };
+
+  it("sans groupe coché, un seul niveau convient : il est proposé", () => {
+    expect(suggestLevelByAge("2022-03-12", SEASON, levels)).toBe("baby");
+    expect(proposeLevel([], groups, levels, fourYears)).toBe("baby");
+    // L'âge est celui du début de la saison : 4 ans le 1er septembre, 5 ans le 2.
+    expect(
+      proposeLevel([], groups, levels, { birthDate: "2021-09-02", seasonStartDate: SEASON }),
+    ).toBe("baby");
+    expect(
+      proposeLevel([], groups, levels, { birthDate: "2021-09-01", seasonStartDate: SEASON }),
+    ).toBe("mini");
+  });
+
+  it("deux niveaux conviennent : rien n'est proposé", () => {
+    // 6 ans : Mini tennis (5–6) et Initiation (6–10).
+    const sixYears = { birthDate: "2020-01-15", seasonStartDate: SEASON };
+    expect(suggestLevelByAge(sixYears.birthDate, SEASON, levels)).toBeNull();
+    expect(proposeLevel([], groups, levels, sixYears)).toBe("");
+  });
+
+  it("aucun niveau ne convient, aucun n'a de tranche ou la date manque : rien n'est proposé", () => {
+    expect(
+      proposeLevel([], groups, levels, { birthDate: "1990-05-01", seasonStartDate: SEASON }),
+    ).toBe("");
+    expect(proposeLevel([], groups, [entrainement, level("x", null, null)], fourYears)).toBe("");
+    expect(proposeLevel([], groups, levels, { birthDate: "", seasonStartDate: SEASON })).toBe("");
+    expect(proposeLevel([], groups, levels)).toBe("");
+  });
+
+  it("un niveau archivé n'est ni proposé ni compté", () => {
+    const archivedBaby = level("baby", 3, 4, false);
+    expect(proposeLevel([], groups, [archivedBaby, mini], fourYears)).toBe("");
+    // Seul le niveau actif reste : il est proposé.
+    const twin = level("baby-2", 3, 4);
+    expect(proposeLevel([], groups, [archivedBaby, twin], fourYears)).toBe("baby-2");
+  });
+
+  it("un groupe coché l'emporte sur l'âge", () => {
+    expect(proposeLevel(["g-mini"], groups, levels, fourYears)).toBe("mini");
+    // Groupe coché sans niveau : rien n'est proposé, pas même d'après l'âge.
+    expect(proposeLevel(["g-sans"], groups, levels, fourYears)).toBe("");
+    // Niveau du groupe archivé : pas proposé.
+    expect(proposeLevel(["g-mini"], groups, [baby, level("mini", 5, 6, false)], fourYears)).toBe(
+      "",
+    );
   });
 });
 

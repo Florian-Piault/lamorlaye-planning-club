@@ -11,10 +11,14 @@ import {
   inSeasonDuplicateMessage,
   isOutOfAgeRange,
   isSameStudent,
+  levelAgeWarning,
+  levelChoiceLabel,
+  levelRangeLabel,
   pastSeasonDuplicateMessage,
   reuseDetails,
   type StudentCandidate,
 } from "./duplicates";
+import { describeAgeRange } from "./groups";
 
 const CURRENT = "s2";
 
@@ -274,5 +278,36 @@ describe("tranche d'âge au début de saison", () => {
     expect(ageRangeLabel({ minAge: 18, maxAge: null })).toBe("18 ans et plus");
     expect(ageRangeLabel({ minAge: null, maxAge: 10 })).toBe("10 ans et moins");
     expect(ageRangeLabel({ minAge: null, maxAge: null })).toBeNull();
+  });
+
+  it("rédige l'avertissement et le libellé d'un niveau à tranche (§3.5 bis)", () => {
+    const baby = { label: "Baby tennis", minAge: 3, maxAge: 4 };
+    expect(levelAgeWarning({ firstName: "Léa", birthDate: "2015-05-03" }, baby, start)).toBe(
+      "Léa aura 11 ans, Baby tennis est pour les 3–4 ans",
+    );
+    expect(levelAgeWarning({ firstName: "Léa", birthDate: "2022-05-03" }, baby, start)).toBeNull();
+    // Sans date de naissance ni tranche : aucun avertissement.
+    expect(levelAgeWarning({ firstName: "Léa", birthDate: null }, baby, start)).toBeNull();
+    expect(
+      levelAgeWarning(
+        { firstName: "Léa", birthDate: "2015-05-03" },
+        { label: "Initiation", minAge: null, maxAge: null },
+        start,
+      ),
+    ).toBeNull();
+    expect(levelChoiceLabel(baby)).toBe("Baby tennis · 3–4 ans");
+    expect(levelChoiceLabel({ label: "Adultes", minAge: 18, maxAge: null })).toBe(
+      "Adultes · 18 ans et plus",
+    );
+    expect(levelChoiceLabel({ label: "Initiation", minAge: null, maxAge: null })).toBe(
+      "Initiation",
+    );
+    // Même texte que la tranche des groupes (liste des groupes, `describeAgeRange`).
+    expect(levelChoiceLabel({ label: "Baby tennis", minAge: null, maxAge: 4 })).toBe(
+      "Baby tennis · jusqu'à 4 ans",
+    );
+    expect(levelRangeLabel({ minAge: null, maxAge: 4 })).toBe(describeAgeRange(null, 4));
+    expect(levelRangeLabel({ minAge: 18, maxAge: null })).toBe(describeAgeRange(18, null));
+    expect(levelRangeLabel({ minAge: null, maxAge: null })).toBeNull();
   });
 });

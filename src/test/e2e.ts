@@ -56,6 +56,8 @@ export interface SeedGroup {
 export interface SeedStudentDetails {
   category?: StudentCategory;
   paidMinutes?: PaidDuration;
+  /** Date de naissance `AAAA-MM-JJ`. */
+  birthDate?: string;
 }
 
 export interface SeedLesson {
@@ -82,6 +84,8 @@ export interface SeedPlanning {
    * Un élève absent de la liste n'a aucune plage (disponible partout).
    */
   studentAvailability?: Record<string, [number, string, string][]>;
+  /** Tranche d'âge des niveaux du référentiel, par libellé (sans tranche par défaut). */
+  levelRanges?: Record<string, { minAge?: number; maxAge?: number }>;
   /** Catégorie et durée payée des élèves, par prénom (non renseignés par défaut). */
   studentDetails?: Record<string, SeedStudentDetails>;
   /** Périodes de fermeture (bornes incluses). */
@@ -259,6 +263,12 @@ export async function seedPlanning(spec: SeedPlanning): Promise<void> {
     if (!levelId) throw new Error(`Niveau inconnu : ${label}`);
     return levelId;
   };
+  for (const [label, range] of Object.entries(spec.levelRanges ?? {})) {
+    await db
+      .update(levels)
+      .set({ minAge: range.minAge ?? null, maxAge: range.maxAge ?? null })
+      .where(eq(levels.id, levelIdOf(label)));
+  }
   for (const group of spec.groups) {
     const groupId = crypto.randomUUID();
     ids.set(`group:${group.name}`, groupId);
@@ -285,6 +295,7 @@ export async function seedPlanning(spec: SeedPlanning): Promise<void> {
           phone: "0600000000",
           category: details?.category ?? null,
           paidMinutes: details?.paidMinutes ?? null,
+          birthDate: details?.birthDate ?? null,
         });
       }
       await db.insert(groupStudents).values({ groupId, studentId: id(`student:${firstName}`) });
@@ -295,12 +306,16 @@ export async function seedPlanning(spec: SeedPlanning): Promise<void> {
       throw new Error(`Élève déjà dans un groupe : ${firstName}`);
     const studentId = crypto.randomUUID();
     ids.set(`student:${firstName}`, studentId);
+    const details = spec.studentDetails?.[firstName];
     await db.insert(students).values({
       id: studentId,
       seasonId: season.id,
       firstName,
       lastName: "Test",
       phone: "0600000000",
+      category: details?.category ?? null,
+      paidMinutes: details?.paidMinutes ?? null,
+      birthDate: details?.birthDate ?? null,
     });
   }
   for (const [firstName, slots] of Object.entries(spec.studentAvailability ?? {})) {

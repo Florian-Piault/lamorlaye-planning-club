@@ -85,6 +85,7 @@ Tous les enregistrements portent un **UUID** comme identifiant ainsi que les cha
 
 ### 3.4 Groupe
 - Nom, niveau (choisi dans le **référentiel des niveaux**), tranche d'âge (min/max, optionnelle), effectif maximum (« Élèves au maximum », facultatif, sans valeur par défaut).
+- **Tranche proposée** (`.plan/composition-groupes/spec.md`, lot L33) : dans la fiche groupe, tant que la tranche n'a pas été saisie, elle suit celle du niveau choisi (§3.5 bis), à la création comme au changement de niveau, sur le modèle du niveau proposé de l'élève (§3.5) ; un niveau sans tranche la vide. Dès qu'un des deux âges est saisi, un changement de niveau ne la touche plus : elle peut être plus étroite que celle du niveau (« Initiation 6–8 ans »). Une fiche ouverte avec une tranche la garde. Rien n'est rétroactif : saisir la tranche d'un niveau ne change pas les groupes existants. L'alerte « hors tranche » (§7) reste celle du groupe.
 - **Sans maximum** (`.plan/retours-club/spec.md`) : pas de limite, donc ni alerte « Groupe trop plein » ni ratio. Partout où s'affiche « inscrits / max » (liste et fiche du groupe, fiche élève, panneau du cours, grille, PDF), l'effectif devient « 3 élèves ». La feuille d'appel garde 2 lignes vierges. Les groupes existants gardent leur maximum.
 - Liste des élèves (relation N-N avec Élève).
 
@@ -94,6 +95,9 @@ Tous les enregistrements portent un **UUID** comme identifiant ainsi que les cha
 - Date de naissance, niveau (référentiel), classement FFT (champ distinct, ex. « 30/2 »), e-mail.
 - Pour les mineurs : nom et téléphone du responsable légal.
 - **Niveau proposé** (v1.1) : celui du premier groupe coché, tant que l'utilisatrice n'a pas choisi le niveau (même modèle que les initiales suggérées du moniteur).
+  - **D'après l'âge** (lot L33) : sans groupe coché, si l'âge au début de la saison ne tombe que dans la tranche d'un seul niveau actif (§3.5 bis), ce niveau est proposé ; s'il tombe dans plusieurs, dans aucune, si aucun niveau n'a de tranche ou sans date de naissance valide, rien n'est proposé. La proposition suit la date de naissance et les coches tant que le niveau n'a pas été choisi ; un groupe coché l'emporte sur l'âge, même s'il n'a pas de niveau. La date reprise par « Reprendre ses coordonnées » propose le niveau de la même façon, sauf si la fiche source apporte un niveau (alors repris, et tenu pour choisi). En saisie en série, la fiche suivante garde le niveau s'il a été choisi ; sinon il est reproposé depuis les groupes reportés, jamais d'après l'âge de l'élève précédent. L'import n'applique pas cette proposition (§9.1).
+  - La liste « Niveau » affiche la tranche de chaque niveau qui en a une : « Baby tennis · 3–4 ans ».
+  - **Alerte d'âge du niveau** : si le niveau choisi a une tranche qui ne contient pas l'âge de l'élève au début de la saison, un avertissement non bloquant s'affiche dans la zone de messages, avant ceux des groupes cochés (§7).
 - Un élève peut appartenir à **plusieurs groupes**.
 - **Catégorie et durée payée** (v1.3, `.plan/retours-club/spec.md`) : deux informations facultatives, à compléter progressivement ; tant qu'elles sont vides, aucun avertissement n'apparaît.
   - Catégorie : Enfant / Adulte (`child` / `adult`) ; Durée payée : 1h / 1h30 (60 / 90 minutes). La base refuse toute autre valeur.
@@ -107,7 +111,8 @@ Tous les enregistrements portent un **UUID** comme identifiant ainsi que les cha
   - Saison terminée : plages affichées dans la frise et la liste, sans bouton ni formulaire de saisie, frise inerte.
 
 ### 3.5 bis Référentiel des niveaux
-- Liste ordonnée et modifiable dans les réglages (libellé, ordre, actif).
+- Liste ordonnée et modifiable dans les réglages (libellé, ordre, actif, tranche d'âge).
+- **Tranche d'âge** (`.plan/composition-groupes/spec.md`, lot L33) : âge minimum et âge maximum, entiers facultatifs, saisis dans la fiche du niveau comme ceux du groupe (le maximum ne précède pas le minimum, contrôle aussi posé en base). La liste des niveaux et la liste « Niveau » de la fiche élève l'affichent après le libellé, avec le texte de la tranche des groupes (« Baby tennis · 3–4 ans », « Adultes · 18 ans et plus », « Baby tennis · jusqu'à 4 ans ») ; sans tranche, le niveau n'impose aucune contrainte d'âge. Elle pré-remplit celle des groupes (§3.4), propose le niveau d'un élève et déclenche l'alerte d'âge du niveau (§3.5, §7), et sert de critère à la composition (§7 ter). Mise à jour (migration `0012`, simple ajout de colonnes) : les niveaux existants restent sans tranche ; le responsable les saisit à la réponse du club.
 - Pré-remplie avec les niveaux du club (`.plan/retours-club/spec.md`) : Baby tennis, Mini tennis, Initiation, Perfectionnement, Entraînement.
 - Mise à jour d'une base existante : ces 5 niveaux sont ajoutés en tête (sauf un libellé déjà présent, sans tenir compte de la casse). Les anciens niveaux par défaut (Galaxie blanc à jaune, Débutant, Intermédiaire, Confirmé, Compétition) sont supprimés s'ils ne servent à aucun élève ni groupe, de quelque saison que ce soit, et archivés sinon (lisibles, plus proposés). Un ancien niveau renommé par le club est devenu le sien : il n'est pas touché.
 
@@ -250,6 +255,7 @@ Aucun conflit n'est bloquant : tout est autorisé mais **signalé** (bordure rou
 | Plus de courts occupés en même temps que les « Courts réservés aux cours » de la saison (§3.1 ; contrôle absent si le réglage est vide). Courts distincts occupés au même instant, le cours compris : deux cours qui se suivent ne comptent pas ensemble, deux cours sur un même court comptent pour un court, séance annulée ignorée. Un avertissement sur chaque cours concerné | « 3 courts occupés en même temps (2 réservés aux cours) » |
 | Élèves du groupe hors de leurs disponibilités (§3.5 ; un seul avertissement par cours, élèves sans plage jamais comptés ; cours du planning habituel et séances actives d'une semaine précise, modifiées et cours ponctuels compris, d'après leur jour de semaine ; séance annulée ignorée) | « 2 élèves hors disponibilités : Léa Martin, Tom Petit » (noms triés par nom puis prénom, partout où le message s'affiche : fiche du cours au survol, panneau « Avertissements », panneau du cours, infobulle du glisser, description accessible du cours) |
 | Groupe hors tranche coché dans la fiche élève (ou date qui met hors tranche un groupe coché) | « Léa aura 11 ans, Galaxie vert est pour les 6–8 ans » |
+| Niveau hors tranche choisi dans la fiche élève (ou date qui met hors tranche le niveau choisi ; §3.5 bis) | « Léa aura 11 ans, Baby tennis est pour les 3–4 ans » |
 | Élève déjà inscrit dans la saison (même nom + prénom sans casse ni accents ; dates comparées si les deux sont connues) | « Un élève Martin Léa (né(e) le 03/05/2015, Galaxie vert) existe déjà » + « Ouvrir sa fiche » |
 | Élève inscrit seulement dans une saison passée (information) | « Léa Martin était inscrit(e) en 2025-2026. » + « Reprendre ses coordonnées » |
 | Initiales déjà prises par un moniteur de la saison | « JM est déjà utilisé par Jean Martin. Utiliser JMo ? » (proposition appliquée en un clic) |

@@ -6,6 +6,7 @@ import {
   groupAlerts,
   isInAgeRange,
   isMinor,
+  levelAgeRange,
 } from "./groups";
 
 describe("âge", () => {
@@ -90,5 +91,21 @@ describe("effectif affiché", () => {
     expect(describeGroupSize(10, null, " / ")).toBe("10 élèves");
     expect(describeGroupSize(1, null)).toBe("1 élève");
     expect(describeGroupSize(0, null)).toBe("0 élève");
+  });
+});
+
+describe("tranche proposée d'après le niveau", () => {
+  const levels = [
+    { id: "baby", minAge: 3, maxAge: 4 },
+    { id: "adultes", minAge: 18, maxAge: null },
+    { id: "init", minAge: null, maxAge: null },
+  ];
+
+  it("reprend la tranche du niveau, vide sans niveau ou sans tranche", () => {
+    expect(levelAgeRange("baby", levels)).toEqual({ minAge: 3, maxAge: 4 });
+    expect(levelAgeRange("adultes", levels)).toEqual({ minAge: 18, maxAge: null });
+    expect(levelAgeRange("init", levels)).toEqual({ minAge: null, maxAge: null });
+    expect(levelAgeRange(null, levels)).toEqual({ minAge: null, maxAge: null });
+    expect(levelAgeRange("inconnu", levels)).toEqual({ minAge: null, maxAge: null });
   });
 });
