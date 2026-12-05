@@ -459,7 +459,10 @@ export function StudentForm({
               Groupes{groupIds.length > 0 && ` (${groupIds.length})`}
             </legend>
             {groups.length === 0 ? (
-              <p className="text-muted-foreground text-sm">Aucun groupe dans la saison.</p>
+              <p className="text-muted-foreground text-sm">
+                Aucun groupe pour l'instant : ils se composent depuis l'onglet Groupes, une fois les
+                élèves saisis.
+              </p>
             ) : (
               <>
                 {groups.length > 6 && (

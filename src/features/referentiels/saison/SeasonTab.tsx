@@ -36,7 +36,7 @@ export function SeasonTab() {
         <CardHeader>
           <CardTitle>Créer la saison</CardTitle>
           <CardDescription>
-            La saison regroupe les courts, moniteurs, groupes, élèves et le planning habituel.
+            La saison regroupe les courts, moniteurs, élèves, groupes et le planning habituel.
           </CardDescription>
         </CardHeader>
         <CardContent>

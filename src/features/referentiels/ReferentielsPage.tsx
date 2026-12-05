@@ -12,15 +12,15 @@ export const referentielTabs = [
   { path: "saison", label: "Saison" },
   { path: "courts", label: "Courts" },
   { path: "moniteurs", label: "Moniteurs" },
-  { path: "niveaux", label: "Niveaux" },
-  { path: "groupes", label: "Groupes" },
   { path: "eleves", label: "Élèves" },
+  { path: "groupes", label: "Groupes" },
+  { path: "niveaux", label: "Niveaux" },
   { path: "fermetures", label: "Fermetures" },
 ] as const;
 
 export function ReferentielsPage() {
   const { season } = useSeason();
-  // Guidage : pastille d'étape sur les onglets Saison à Élèves (spec UX v1.1).
+  // Guidage : pastille d'étape sur les onglets Saison à Groupes (spec UX v1.1).
   const guidance = useGuidance();
   const descriptionId = useId();
   return (
@@ -28,8 +28,8 @@ export function ReferentielsPage() {
       title="Le club"
       description={
         season
-          ? `Saison ${season.name} : courts, moniteurs, niveaux, groupes, élèves et fermetures.`
-          : "Saisons, courts, moniteurs, niveaux, groupes, élèves et fermetures."
+          ? `Saison ${season.name} : courts, moniteurs, élèves, groupes, niveaux et fermetures.`
+          : "Saisons, courts, moniteurs, élèves, groupes, niveaux et fermetures."
       }
     >
       <nav aria-label="Fiches du club" className="-mt-2 mb-6 flex gap-1 border-b">
