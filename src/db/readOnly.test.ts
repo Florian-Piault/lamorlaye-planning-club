@@ -78,6 +78,8 @@ beforeEach(async () => {
       displayEndTime: "22:00",
       displayedDays: [1, 2, 3, 4, 5, 6, 7],
       lessonCourtsMax: null,
+      childGroupSize: 4,
+      adultGroupSize: 6,
     })
   ).season;
 });
@@ -132,6 +134,8 @@ describe("saison archivée en lecture seule : repositories", () => {
         displayEndTime: "22:00",
         displayedDays: [1],
         lessonCourtsMax: null,
+        childGroupSize: 4,
+        adultGroupSize: 6,
       }),
     );
     await expectReadOnly(() => db.delete(seasons).where(eq(seasons.id, archived.id)));

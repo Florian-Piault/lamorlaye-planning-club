@@ -233,7 +233,7 @@ describe("saison suivante proposée", () => {
     expect(nextSeasonName("Saison été ")).toBe("Saison été (suite)");
   });
 
-  it("reprend les réglages d'affichage et les courts réservés aux cours", () => {
+  it("reprend les réglages d'affichage, les courts réservés aux cours et la taille des groupes", () => {
     const source = {
       name: "2026-2027",
       startDate: "2026-09-01",
@@ -242,6 +242,8 @@ describe("saison suivante proposée", () => {
       displayEndTime: "21:00",
       displayedDays: [1, 2, 3],
       lessonCourtsMax: 2,
+      childGroupSize: 5,
+      adultGroupSize: 8,
     };
     const values = nextSeasonValues(source);
     expect(values).toEqual({
@@ -252,6 +254,8 @@ describe("saison suivante proposée", () => {
       displayEndTime: "21:00",
       displayedDays: [1, 2, 3],
       lessonCourtsMax: "2",
+      childGroupSize: "5",
+      adultGroupSize: "8",
     });
     expect(values.displayedDays).not.toBe(source.displayedDays);
     expect(nextSeasonValues({ ...source, lessonCourtsMax: null }).lessonCourtsMax).toBe("");

@@ -206,6 +206,10 @@ function ArchivedSeasonCard({ season }: { season: Season }) {
           <dd>{days}</dd>
           <dt className="text-muted-foreground">Courts réservés aux cours</dt>
           <dd>{season.lessonCourtsMax ?? "pas de contrôle"}</dd>
+          <dt className="text-muted-foreground">Taille des groupes</dt>
+          <dd>
+            enfants {season.childGroupSize}, adultes {season.adultGroupSize}
+          </dd>
         </dl>
       </CardContent>
     </Card>

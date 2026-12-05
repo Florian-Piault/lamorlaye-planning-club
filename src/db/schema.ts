@@ -102,6 +102,13 @@ export const seasons = sqliteTable(
      * (un contrôle de table ferait recréer `seasons` par drizzle-kit).
      */
     lessonCourtsMax: integer(),
+    /**
+     * Taille des groupes d'enfants et d'adultes, visée par la composition des
+     * groupes (§3.1). Contrôle « de 1 à 99 » posé sur la colonne par la
+     * migration 0010, comme pour `lessonCourtsMax`.
+     */
+    childGroupSize: integer().notNull().default(4),
+    adultGroupSize: integer().notNull().default(6),
     ...timestamps,
   },
   (t) => [

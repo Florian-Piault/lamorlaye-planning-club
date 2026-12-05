@@ -40,6 +40,8 @@ const nextInput = {
   displayEndTime: "21:00",
   displayedDays: [1, 2, 3, 4, 5, 6],
   lessonCourtsMax: 2,
+  childGroupSize: 5,
+  adultGroupSize: 8,
 };
 
 beforeEach(async () => {

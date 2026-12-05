@@ -24,6 +24,8 @@ const input = (name: string, startDate: string, endDate: string): SeasonInput =>
   displayEndTime: "22:00",
   displayedDays: [1, 2, 3, 4, 5, 6],
   lessonCourtsMax: null,
+  childGroupSize: 4,
+  adultGroupSize: 6,
 });
 
 describe("saisons", () => {
@@ -72,6 +74,8 @@ describe("saisons", () => {
       displayStartTime: "09:00",
       displayedDays: [1, 2, 3, 4, 5, 6, 7],
       lessonCourtsMax: null,
+      childGroupSize: 5,
+      adultGroupSize: 8,
     });
     const updated = await getActiveSeason(database.db);
     expect(updated).toMatchObject({
@@ -80,6 +84,8 @@ describe("saisons", () => {
       displayStartTime: "09:00",
       displayedDays: [1, 2, 3, 4, 5, 6, 7],
       lessonCourtsMax: null,
+      childGroupSize: 5,
+      adultGroupSize: 8,
     });
     expect((updated?.updatedAt ?? "") >= season.updatedAt).toBe(true);
   });

@@ -54,6 +54,14 @@ const optionalInteger = (min: number, max: number, message: string) =>
     .refine((v) => v === "" || (/^\d+$/.test(v) && Number(v) >= min && Number(v) <= max), message)
     .transform((v) => (v === "" ? null : Number(v)));
 
+/** Entier obligatoire saisi dans un champ texte. */
+const requiredInteger = (min: number, max: number, message: string) =>
+  z
+    .string()
+    .trim()
+    .refine((v) => /^\d+$/.test(v) && Number(v) >= min && Number(v) <= max, message)
+    .transform(Number);
+
 const optionalId = z.string().transform((v) => (v === "" ? null : v));
 
 /** Choix facultatif d'une liste (`""` : non renseigné, enregistré `null`). */
@@ -65,6 +73,9 @@ const optionalChoice = <const T extends readonly [string, ...string[]]>(
     .string()
     .refine((v) => v === "" || values.includes(v), message)
     .transform((v) => (v === "" ? null : (v as T[number])));
+
+/** Court : il remplace l'aide « De 1 à 99. » sous un champ étroit, sur une ligne. */
+const GROUP_SIZE_MESSAGE = "Entre 1 et 99 élèves.";
 
 export const seasonSchema = z
   .object({
@@ -79,6 +90,9 @@ export const seasonSchema = z
       .transform((days) => [...new Set(days)].sort((a, b) => a - b)),
     /** Courts réservés aux cours (§3.1) : vide = pas de contrôle. */
     lessonCourtsMax: optionalInteger(1, 99, "Nombre de courts invalide (de 1 à 99)."),
+    /** Taille des groupes (§3.1), visée par la composition : obligatoire. */
+    childGroupSize: requiredInteger(1, 99, GROUP_SIZE_MESSAGE),
+    adultGroupSize: requiredInteger(1, 99, GROUP_SIZE_MESSAGE),
   })
   .superRefine((value, ctx) => {
     if (value.startDate > value.endDate) {

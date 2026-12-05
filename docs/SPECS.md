@@ -51,6 +51,7 @@ Les termes métier sont ceux du code et du modèle de données ; l'interface aff
 | Version de cours hors vigueur | Pastille « N cours changent plus tard dans la saison » / « N cours ont changé » | Après « Appliquer à partir de cette semaine », version d'un cours qui ne s'applique pas à la date de référence du planning habituel. |
 | Amplitude | Heures affichées ; « Le planning s'affiche à partir de / jusqu'à » | Heures de début et de fin de la grille du planning. |
 | Limite de courts | Courts réservés aux cours | Nombre de courts que la saison réserve aux cours (les autres restent aux adhérents) ; au-delà, un avertissement (§7). Vide : pas de contrôle. |
+| Taille des groupes | Taille des groupes : enfants / adultes | Nombre d'élèves visé par groupe quand Kairos compose les groupes : 4 quand il réunit des enfants et 6 quand il réunit des adultes par défaut (catégorie de l'élève, sinon proposée d'après sa date de naissance), réglable pour chaque saison (§3.1). Il ne s'applique pas aux groupes créés à la main, dont « Élèves au maximum » reste vide par défaut (§3.4). |
 | Proposition (de créneau) | « Proposer des créneaux » ; « Tous les élèves disponibles » / « 2 élèves indisponibles : … » | Créneau de la semaine type calculé pour un groupe (jour, heure, durée, court, moniteur), classé selon les élèves qui pourraient venir (§7 bis). Choisie, elle pré-remplit « Nouveau cours » ; rien n'est créé sans le responsable. |
 | Période de fermeture | Période de fermeture | Plage de dates sans cours réguliers (vacances scolaires, jours fériés). |
 | Étapes du guidage | Pastilles des onglets du club ; « Avant de construire le planning » ; « Étape suivante : … » | Saison, Courts, Moniteurs, Groupes, Élèves, puis premier cours : ordre de saisie d'une première utilisation (§4.5). |
@@ -67,6 +68,7 @@ Tous les enregistrements portent un **UUID** comme identifiant ainsi que les cha
 - Statut : active / archivée (lecture seule).
 - Amplitude horaire affichée (défaut 8h00 – 22h00), jours affichés (défaut lundi → dimanche, dimanche masquable).
 - **Courts réservés aux cours** (facultatif, entier de 1 à 99 ; vide par défaut = pas de contrôle) : nombre de courts que les cours peuvent occuper en même temps (contrôle §7). Réglé dans la fiche de la saison, recopié à la duplication (§8.1).
+- **Taille des groupes** (obligatoire, deux entiers de 1 à 99 ; par défaut 4 pour les enfants et 6 pour les adultes) : nombre d'élèves visé par la composition des groupes. Le groupe n'a pas de catégorie : la taille suit celle des élèves qu'elle réunit (un paquet de composition ne mêle pas enfants et adultes), c'est-à-dire la catégorie renseignée sur l'élève, sinon celle proposée d'après sa date de naissance (§3.5). Réglée dans la fiche de la saison sous « Taille des groupes » (aide « Nombre d'élèves visé quand Kairos compose les groupes. »), champs « enfants » et « adultes », à côté des « Courts réservés aux cours » ; sous chaque champ, l'aide « De 1 à 99. » laisse la place au message « Entre 1 et 99 élèves. » pour une valeur vide, nulle ou au-delà de 99. Recopiée à la duplication (§8.1). Les saisons existantes reçoivent 4 et 6 à la mise à jour ; les groupes existants ne changent pas, et un groupe créé à la main garde un maximum vide (§3.4). Une saison terminée affiche « enfants 4, adultes 6 ».
 
 ### 3.2 Court
 - Nom (ex. « Court 1 »), type : **couvert** / **extérieur** (informatif), ordre d'affichage, actif oui/non.
@@ -322,7 +324,7 @@ Les onglets Saison, Courts, Moniteurs, Groupes et Élèves portent la pastille d
 
 ### 8.1 Saisons
 
-- Création d'une saison vierge ou **par duplication** de la précédente (la fiche proposée reprend l'amplitude, les jours affichés et les courts réservés aux cours) : copie des courts, moniteurs (avec disponibilités récurrentes), groupes, élèves (avec leurs disponibilités, leur sexe, leur catégorie et leur durée payée) et semaine type ; **les exceptions, indisponibilités datées et fermetures ne sont pas copiées**.
+- Création d'une saison vierge ou **par duplication** de la précédente (la fiche proposée reprend l'amplitude, les jours affichés, les courts réservés aux cours et la taille des groupes) : copie des courts, moniteurs (avec disponibilités récurrentes), groupes, élèves (avec leurs disponibilités, leur sexe, leur catégorie et leur durée payée) et semaine type ; **les exceptions, indisponibilités datées et fermetures ne sont pas copiées**.
 - Les saisons passées restent consultables en **lecture seule**.
 
 ## 9. Import / export

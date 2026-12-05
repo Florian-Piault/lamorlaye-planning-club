@@ -29,6 +29,7 @@ const SINCE_V1_0 = [
   "0007_season_lesson_courts_max",
   "0008_club_levels_optional_max_size",
   "0009_student_sex_category_paid_minutes",
+  "0010_season_group_sizes",
 ];
 
 let driver: SqlDriver | undefined;
@@ -307,6 +308,7 @@ describe("migration 0006 : disponibilités des élèves", () => {
       "0007_season_lesson_courts_max",
       "0008_club_levels_optional_max_size",
       "0009_student_sex_category_paid_minutes",
+      "0010_season_group_sizes",
     ]);
     expect(await dumpColumns(d, "students", studentColumns)).toEqual(before.students);
     expect(await dump(d, "group_students")).toEqual(before.memberships);
@@ -405,6 +407,7 @@ describe("migration 0007 : courts réservés aux cours", () => {
       "0007_season_lesson_courts_max",
       "0008_club_levels_optional_max_size",
       "0009_student_sex_category_paid_minutes",
+      "0010_season_group_sizes",
     ]);
     expect(
       await d.query("SELECT id, name, status, displayed_days FROM seasons ORDER BY id"),
@@ -701,7 +704,10 @@ describe("migration 0009 : sexe, catégorie et durée payée de l'élève", () =
     expect(before.availabilities).toHaveLength(1);
     expect(before.triggers.map(([name]) => name)).toContain("students_archived_update");
 
-    expect(await migrate(d)).toEqual(["0009_student_sex_category_paid_minutes"]);
+    expect(await migrate(d)).toEqual([
+      "0009_student_sex_category_paid_minutes",
+      "0010_season_group_sizes",
+    ]);
 
     expect(await dumpColumns(d, "students", studentColumns)).toEqual(before.students);
     expect(await dump(d, "group_students")).toEqual(before.memberships);
@@ -758,6 +764,72 @@ describe("migration 0009 : sexe, catégorie et durée payée de l'élève", () =
     driver = d;
     await migrate(d);
     await expect(d.run("UPDATE students SET sex = 'F' WHERE id = 'e1'")).rejects.toThrow(
+      /Saison archivée : lecture seule\./,
+    );
+  });
+});
+
+describe("migration 0010 : taille des groupes", () => {
+  /** Base v1.3 (migrations 0000 à 0009) remplie, avant la mise à jour. */
+  async function v1_3Database(): Promise<SqlDriver> {
+    const d = await v1Database();
+    await migrate(
+      d,
+      bundledMigrations.filter((m) => m.tag < "0010"),
+    );
+    return d;
+  }
+
+  const triggers = (d: SqlDriver) =>
+    d.query("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' ORDER BY name");
+
+  it("donne 4 (enfants) et 6 (adultes) aux saisons existantes, sans toucher au reste", async () => {
+    const d = await v1_3Database();
+    driver = d;
+    const seasonColumns = await columnsOf(d, "seasons");
+    const before = {
+      seasons: await dump(d, "seasons"),
+      groups: await dump(d, "groups"),
+      memberships: await dump(d, "group_students"),
+      triggers: await triggers(d),
+    };
+    expect(before.seasons).toHaveLength(2);
+    expect(before.memberships).toHaveLength(3);
+
+    expect(await migrate(d)).toEqual(["0010_season_group_sizes"]);
+
+    expect(await dumpColumns(d, "seasons", seasonColumns)).toEqual(before.seasons);
+    expect(await dump(d, "groups")).toEqual(before.groups);
+    expect(await dump(d, "group_students")).toEqual(before.memberships);
+    expect(await triggers(d)).toEqual(before.triggers);
+    expect(
+      await d.query("SELECT id, child_group_size, adult_group_size FROM seasons ORDER BY id"),
+    ).toEqual([
+      ["s1", 4, 6],
+      ["s2", 4, 6],
+    ]);
+    expect(await d.query("PRAGMA foreign_key_check")).toEqual([]);
+    expect(await d.query("PRAGMA integrity_check")).toEqual([["ok"]]);
+  });
+
+  it("n'accepte qu'un entier de 1 à 99 et garde la lecture seule des saisons archivées", async () => {
+    const d = await v1_3Database();
+    driver = d;
+    await migrate(d);
+    const set = (column: string, value: string) =>
+      d.run(`UPDATE seasons SET ${column} = ${value} WHERE id = 's2'`);
+    for (const column of ["child_group_size", "adult_group_size"]) {
+      const check = new RegExp(`seasons_${column}_check`);
+      await expect(set(column, "0")).rejects.toThrow(check);
+      await expect(set(column, "100")).rejects.toThrow(check);
+      await expect(set(column, "NULL")).rejects.toThrow(/NOT NULL/);
+    }
+    await set("child_group_size", "1");
+    await set("adult_group_size", "99");
+    expect(
+      await d.query("SELECT child_group_size, adult_group_size FROM seasons WHERE id = 's2'"),
+    ).toEqual([[1, 99]]);
+    await expect(d.run("UPDATE seasons SET child_group_size = 5 WHERE id = 's1'")).rejects.toThrow(
       /Saison archivée : lecture seule\./,
     );
   });

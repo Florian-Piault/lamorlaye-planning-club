@@ -71,6 +71,13 @@
       "when": 1795949223781,
       "tag": "0009_student_sex_category_paid_minutes",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1796474608984,
+      "tag": "0010_season_group_sizes",
+      "breakpoints": true
     }
   ]
 }

@@ -122,6 +122,8 @@ describe("volumétrie cible en base (sql.js)", () => {
       displayEndTime: "22:00",
       displayedDays: [1, 2, 3, 4, 5, 6, 7],
       lessonCourtsMax: null,
+      childGroupSize: 4,
+      adultGroupSize: 6,
     });
     const duration = performance.now() - start;
     if (process.env.CHARGE_VERBOSE) {

@@ -18,6 +18,8 @@ const season = {
   displayEndTime: "22:00",
   displayedDays: [6, 1, 2, 3, 4, 5, 1],
   lessonCourtsMax: "",
+  childGroupSize: "4",
+  adultGroupSize: "6",
 };
 
 const student: StudentFormValues = {
@@ -44,6 +46,8 @@ describe("validation des fiches", () => {
         name: "2026-2027",
         displayedDays: [1, 2, 3, 4, 5, 6],
         lessonCourtsMax: null,
+        childGroupSize: 4,
+        adultGroupSize: 6,
       },
     });
   });
@@ -57,6 +61,24 @@ describe("validation des fiches", () => {
       expect(courts(invalid)).toEqual({
         ok: false,
         errors: { lessonCourtsMax: "Nombre de courts invalide (de 1 à 99)." },
+      });
+    }
+  });
+
+  it("lit la taille des groupes : obligatoire, de 1 à 99", () => {
+    const sizes = (childGroupSize: string, adultGroupSize: string) =>
+      validate(seasonSchema, { ...season, childGroupSize, adultGroupSize });
+    expect(sizes(" 1 ", "99")).toMatchObject({
+      ok: true,
+      data: { childGroupSize: 1, adultGroupSize: 99 },
+    });
+    for (const invalid of ["0", "100", "", " ", "-1", "4,5", "quatre"]) {
+      expect(sizes(invalid, invalid)).toEqual({
+        ok: false,
+        errors: {
+          childGroupSize: "Entre 1 et 99 élèves.",
+          adultGroupSize: "Entre 1 et 99 élèves.",
+        },
       });
     }
   });

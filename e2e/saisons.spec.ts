@@ -306,6 +306,65 @@ test.describe("saisons", () => {
     for (const message of refusals) expect(message).toMatch(/terminée/);
     expect(await tryWritingSeason(page, "2027-2028")).toEqual(["ok", "ok", "ok"]);
   });
+
+  test("règle la taille des groupes, la garde à la réouverture et la recopie à la duplication", async ({
+    page,
+  }) => {
+    await createSeason(page);
+    const form = page.getByRole("form", { name: "Saison" });
+    const sizes = form.getByRole("group", { name: "Taille des groupes" });
+    const children = sizes.getByLabel("enfants", { exact: true });
+    const adults = sizes.getByLabel("adultes", { exact: true });
+    // Valeurs de la saison créée avec la fiche par défaut, aides annoncées.
+    await expect(children).toHaveValue("4");
+    await expect(adults).toHaveValue("6");
+    await expect(sizes).toHaveAccessibleDescription(
+      "Nombre d'élèves visé quand Kairos compose les groupes.",
+    );
+    await expect(children).toHaveAccessibleDescription("De 1 à 99.");
+
+    // Valeur refusée : le message prend la place de l'aide, la fiche n'est pas enregistrée.
+    await children.fill("0");
+    await adults.fill("");
+    await form.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(sizes.getByText("Entre 1 et 99 élèves.")).toHaveCount(2);
+    await expect(sizes.getByText("De 1 à 99.")).toHaveCount(0);
+    await expect(children).toHaveAttribute("aria-invalid", "true");
+    await expect(children).toHaveAccessibleDescription("Entre 1 et 99 élèves.");
+    await tab(page, "Courts").click();
+    await expect(form).toHaveCount(0);
+    await tab(page, "Saison").click();
+    await expect(children).toHaveValue("4");
+    await expect(adults).toHaveValue("6");
+
+    await children.fill("5");
+    await adults.fill("8");
+    await form.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(page.getByTestId("toast")).toHaveText("Modifications enregistrées.");
+
+    // Rouvrir la fiche : les valeurs viennent de la base.
+    await tab(page, "Courts").click();
+    await expect(form).toHaveCount(0);
+    await tab(page, "Saison").click();
+    await expect(children).toHaveValue("5");
+    await expect(adults).toHaveValue("8");
+
+    // Duplication : la fiche proposée reprend les deux tailles, la nouvelle saison les garde.
+    await page.getByRole("button", { name: "Nouvelle saison" }).click();
+    const dialog = page.getByRole("dialog", { name: "Nouvelle saison" });
+    const proposed = dialog.getByRole("group", { name: "Taille des groupes" });
+    await expect(proposed.getByLabel("enfants", { exact: true })).toHaveValue("5");
+    await expect(proposed.getByLabel("adultes", { exact: true })).toHaveValue("8");
+    await dialog.getByRole("button", { name: "Dupliquer la saison" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByTestId("toast")).toContainText("Saison « 2027-2028 » créée");
+    await expect(children).toHaveValue("5");
+    await expect(adults).toHaveValue("8");
+
+    // La saison terminée affiche ses tailles.
+    await viewSeason(page, "2026-2027 (terminée)");
+    await expect(page.getByText("enfants 5, adultes 8", { exact: true })).toBeVisible();
+  });
 });
 
 test.describe("RGPD", () => {
