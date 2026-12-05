@@ -84,7 +84,6 @@ import {
   blockingLessons,
   blockingSummary,
   blockingText,
-  compositionBreakdown,
   durationLine,
   durationText,
   groupLessonRanges,
@@ -404,7 +403,6 @@ export function GroupPage() {
     unavailableMembersMessage(members.filter((m) => blocking.has(m.id))),
     mismatchedDurationMembersMessage(members, ranges),
   ].filter((message) => message !== null);
-  const breakdown = compositionBreakdown(members);
 
   return (
     <div className="flex flex-col gap-6">
@@ -474,10 +472,6 @@ export function GroupPage() {
               </Badge>
             </CardTitle>
             <CardDescription>Âges calculés au début de la saison.</CardDescription>
-            {/* Place réservée : la ligne apparaît avec le premier sexe ou la première catégorie renseignés sans décaler la composition. */}
-            <p data-testid="group-breakdown" className="min-h-5 text-sm">
-              {breakdown}
-            </p>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <MessageZone

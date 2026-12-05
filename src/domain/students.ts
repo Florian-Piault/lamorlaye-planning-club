@@ -9,16 +9,13 @@
  *   l'a pas choisi (même modèle que les initiales suggérées) ;
  * - « Créer « Léa Martin » » depuis la recherche de la fiche groupe : prénom
  *   et nom découpés dans le texte saisi ;
- * - sexe, catégorie et durée payée (v1.3) : facultatifs ; la catégorie est
+ * - catégorie et durée payée (v1.3) : facultatives ; la catégorie est
  *   proposée d'après la date de naissance (moins de 18 ans au début de la
  *   saison : Enfant), tant qu'elle n'a pas été choisie.
  */
-import type { PaidDuration, StudentCategory, StudentSex } from "@/db/schema";
+import type { PaidDuration, StudentCategory } from "@/db/schema";
 import { isMinor } from "./groups";
 import { isValidDate } from "./time";
-
-/** Libellés du sexe (glossaire §2). */
-export const SEX_LABELS: Record<StudentSex, string> = { F: "Fille", M: "Garçon" };
 
 /** Libellés de la catégorie (glossaire §2). */
 export const CATEGORY_LABELS: Record<StudentCategory, string> = {

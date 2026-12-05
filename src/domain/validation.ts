@@ -6,7 +6,7 @@
  * vides convertis en `null`, nombres convertis.
  */
 import { z } from "zod";
-import { type PaidDuration, paidDurations, studentCategories, studentSexes } from "@/db/schema";
+import { type PaidDuration, paidDurations, studentCategories } from "@/db/schema";
 import { HEX_COLOR, normalizeColor } from "./colors";
 import { hasContactPhone, MISSING_PHONE_MESSAGE } from "./students";
 import { isValidDate, isValidTime } from "./time";
@@ -174,7 +174,6 @@ export const studentSchema = z
     email: optionalEmail,
     guardianName: optionalText,
     guardianPhone: optionalPhone,
-    sex: optionalChoice(studentSexes, "Sexe invalide."),
     category: optionalChoice(studentCategories, "Catégorie invalide."),
     paidMinutes: z
       .string()

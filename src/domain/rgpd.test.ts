@@ -24,7 +24,6 @@ function student(extra: Partial<Student> = {}): Student {
     email: null,
     guardianName: null,
     guardianPhone: null,
-    sex: null,
     category: null,
     paidMinutes: null,
     createdAt: T,
@@ -115,7 +114,6 @@ describe("export des données", () => {
         seasonId: "s2",
         guardianName: "Paul Éluard",
         guardianPhone: "0611111111",
-        sex: "F",
         category: "adult",
         paidMinutes: 60,
       }),
@@ -146,14 +144,14 @@ describe("export des données", () => {
       ["2027-2028", "en cours"],
     ]);
     expect(document.saisons[0]?.fiche.responsableLégal).toBeNull();
-    // Sexe, catégorie et durée payée : libellés, ou null s'ils ne sont pas renseignés.
+    // Catégorie et durée payée : libellés, ou null s'ils ne sont pas renseignés.
     expect(document.saisons[0]?.fiche).toMatchObject({
-      sexe: null,
       catégorie: null,
       duréePayée: null,
     });
+    // Le sexe, retiré de Kairos (L31), ne figure plus dans la fiche exportée.
+    for (const { fiche } of document.saisons) expect(fiche).not.toHaveProperty("sexe");
     expect(document.saisons[1]?.fiche).toMatchObject({
-      sexe: "Fille",
       catégorie: "Adulte",
       duréePayée: "1h",
       niveau: "Galaxie vert",

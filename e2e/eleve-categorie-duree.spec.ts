@@ -3,15 +3,15 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { createSeason, demoClub, fixToday, seedPlanning } from "./support/planning";
 
 /**
- * Sexe, catégorie et durée payée de l'élève (lot L23, docs/SPECS.md §3.5, §8,
- * §9.1) : trois listes facultatives dans la fiche, la catégorie proposée
- * d'après la date de naissance (âge au début de la saison, le 01/09/2026) ;
- * colonnes et filtres de la liste des élèves ; import des trois colonnes.
+ * Catégorie et durée payée de l'élève (lot L23, docs/SPECS.md §3.5, §8, §9.1) :
+ * deux listes facultatives dans la fiche, la catégorie proposée d'après la date
+ * de naissance (âge au début de la saison, le 01/09/2026) ; colonnes et filtres
+ * de la liste des élèves ; import des deux colonnes. Le champ Sexe est retiré
+ * (lot L31) : plus de liste dans la fiche, et la colonne « Sexe » d'un fichier
+ * importé n'est associée à aucun champ.
  */
 
-const FIXTURE = fileURLToPath(
-  new URL("./fixtures/eleves-sexe-categorie-duree.csv", import.meta.url),
-);
+const FIXTURE = fileURLToPath(new URL("./fixtures/eleves-categorie-duree.csv", import.meta.url));
 
 test.beforeEach(async ({ page }) => {
   await fixToday(page);
@@ -42,7 +42,7 @@ function studentNames(page: Page): Locator {
   return page.getByRole("table", { name: "Élèves" }).locator("tbody tr td:first-child button");
 }
 
-test.describe("fiche élève : sexe, catégorie et durée payée", () => {
+test.describe("fiche élève : catégorie et durée payée", () => {
   test("propose « Enfant » pour un élève de 9 ans ; « Adulte » choisi est enregistré", async ({
     page,
   }) => {
@@ -66,7 +66,9 @@ test.describe("fiche élève : sexe, catégorie et durée payée", () => {
     await expect(category).toHaveValue("adult");
     await dialog.getByLabel("Date de naissance", { exact: true }).fill("2018-03-15");
     await expect(category).toHaveValue("adult");
-    await dialog.getByLabel("Sexe", { exact: true }).selectOption({ label: "Fille" });
+    // Plus de liste « Sexe » (L31).
+    await expect(dialog.getByLabel("Sexe", { exact: false })).toHaveCount(0);
+    await expect(dialog.getByText("Sexe")).toHaveCount(0);
     await dialog.getByLabel("Durée payée", { exact: true }).selectOption({ label: "1h30" });
     await dialog.getByRole("button", { name: "Créer l'élève" }).click();
     await expect(dialog).toBeHidden();
@@ -75,12 +77,12 @@ test.describe("fiche élève : sexe, catégorie et durée payée", () => {
     await expect(row).toContainText("Adulte");
     await expect(row).toContainText("1h30");
 
-    // Fiche rouverte : les trois valeurs enregistrées.
+    // Fiche rouverte : les deux valeurs enregistrées.
     await page.getByRole("button", { name: "Martin Léa", exact: true }).click();
     const edit = page.getByRole("dialog", { name: "Modifier l'élève" });
     await expect(edit.getByLabel("Catégorie", { exact: true })).toHaveValue("adult");
-    await expect(edit.getByLabel("Sexe", { exact: true })).toHaveValue("F");
     await expect(edit.getByLabel("Durée payée", { exact: true })).toHaveValue("90");
+    await expect(edit.getByLabel("Sexe", { exact: false })).toHaveCount(0);
   });
 
   test("propose la catégorie à l'ouverture d'une fiche qui n'en a pas, sans la compter comme une modification", async ({
@@ -118,22 +120,29 @@ test.describe("fiche élève : sexe, catégorie et durée payée", () => {
     );
   });
 
-  test("importe les colonnes Sexe, Catégorie et Durée, puis filtre « Adulte » + « 1h30 »", async ({
+  test("importe les colonnes Catégorie et Durée, ignore la colonne Sexe, puis filtre « Adulte » + « 1h30 »", async ({
     page,
   }) => {
     await createSeason(page);
     await navigate(page, "Import/Export");
     await page.getByLabel("Fichier à importer", { exact: true }).setInputFiles(FIXTURE);
 
-    // Correspondance proposée d'après les en-têtes.
+    // Correspondance proposée d'après les en-têtes ; la colonne « Sexe » (n° 3) n'est
+    // associée à aucun champ, comme toute colonne non reconnue (L31).
     const mapping = page.getByRole("table", { name: "Associer les colonnes de votre fichier" });
-    await expect(mapping.getByLabel("Sexe", { exact: true })).toHaveValue("3");
+    await expect(mapping.getByLabel("Sexe", { exact: false })).toHaveCount(0);
     await expect(mapping.getByLabel("Catégorie", { exact: true })).toHaveValue("4");
+    const chosen = await mapping
+      .getByRole("combobox")
+      .evaluateAll((selects) => selects.map((select) => (select as HTMLSelectElement).value));
+    expect(chosen).not.toContain("3");
     await expect(mapping.getByLabel("Durée payée", { exact: true })).toHaveValue("5");
     await page.getByRole("button", { name: "Afficher l'aperçu" }).click();
 
-    // « 2h » : avertissement de ligne, valeur laissée vide, ligne importée.
+    // « 2h » : avertissement de ligne, valeur laissée vide, ligne importée. Aucun
+    // avertissement sur le sexe, même pour la valeur inconnue « X » de Marc.
     const preview = page.getByRole("table", { name: "Aperçu de l'import" });
+    await expect(preview).not.toContainText(/sexe/i);
     await expect(preview.getByRole("row", { name: /^6 Blanc/ })).toContainText(
       "Durée payée inconnue « 2h » : laissée vide.",
     );
@@ -167,12 +176,12 @@ test.describe("fiche élève : sexe, catégorie et durée payée", () => {
     await filter(page, "Durée payée").selectOption({ label: "Non renseignée" });
     await expect(studentNames(page)).toHaveText(["Blanc Marc"]);
 
-    // Le sexe importé figure dans la fiche.
+    // La fiche importée porte catégorie et durée, sans sexe.
     await filter(page, "Catégorie").selectOption({ label: "Toutes" });
     await filter(page, "Durée payée").selectOption({ label: "Toutes" });
     await page.getByRole("button", { name: "Roux Inès", exact: true }).click();
     const edit = page.getByRole("dialog", { name: "Modifier l'élève" });
-    await expect(edit.getByLabel("Sexe", { exact: true })).toHaveValue("F");
+    await expect(edit.getByLabel("Sexe", { exact: false })).toHaveCount(0);
     await expect(edit.getByLabel("Catégorie", { exact: true })).toHaveValue("adult");
     await expect(edit.getByLabel("Durée payée", { exact: true })).toHaveValue("90");
   });
@@ -194,7 +203,6 @@ test.describe("fiche élève : sexe, catégorie et durée payée", () => {
     await page.getByRole("button", { name: "Test Léa", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Modifier l'élève" });
     await expect(dialog.getByLabel("Catégorie", { exact: true })).toHaveValue("");
-    await expect(dialog.getByLabel("Sexe", { exact: true })).toHaveValue("");
     await expect(dialog.getByLabel("Durée payée", { exact: true })).toHaveValue("");
     await expect(dialog.getByRole("list", { name: "Messages" }).getByRole("listitem")).toHaveCount(
       0,
@@ -203,7 +211,7 @@ test.describe("fiche élève : sexe, catégorie et durée payée", () => {
     await dialog.getByRole("button", { name: "Annuler" }).click();
     await expect(dialog).toBeHidden();
 
-    // Page d'un groupe à cours d'1h (L25) : ni répartition, ni alerte, ni badge « durée différente ».
+    // Page d'un groupe à cours d'1h (L25) : ni alerte, ni badge « durée différente ».
     await page
       .getByRole("navigation", { name: "Fiches du club" })
       .getByRole("link", { name: "Groupes" })
@@ -211,7 +219,6 @@ test.describe("fiche élève : sexe, catégorie et durée payée", () => {
     await page.getByRole("link", { name: "Galaxie vert", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Galaxie vert", exact: true })).toBeVisible();
     await expect(page.getByTestId("group-size")).toHaveText("3 / 8");
-    await expect(page.getByTestId("group-breakdown")).toHaveText("");
     await expect(page.getByRole("list", { name: "Alertes" })).toBeEmpty();
     await page
       .getByLabel("Ajouter un élève (nom, prénom, téléphone)", { exact: true })

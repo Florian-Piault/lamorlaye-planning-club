@@ -5,7 +5,6 @@ import { PAID_DURATION_LABELS } from "@/domain/students";
 import {
   blockingLessons,
   blockingText,
-  compositionBreakdown,
   durationLine,
   durationText,
   groupLessonRanges,
@@ -206,28 +205,5 @@ describe("durée payée et durée des cours du groupe", () => {
     for (const [minutes, label] of Object.entries(PAID_DURATION_LABELS)) {
       expect(shortDuration(Number(minutes))).toBe(label);
     }
-  });
-});
-
-describe("répartition du groupe", () => {
-  const member = (sex: "F" | "M" | null, category: "child" | "adult" | null) => ({
-    sex,
-    category,
-  });
-
-  it("compte filles, garçons, enfants et adultes avec les accords", () => {
-    expect(
-      compositionBreakdown([member("F", "child"), member("F", "child"), member("M", "child")]),
-    ).toBe("2 filles, 1 garçon · 3 enfants");
-    expect(
-      compositionBreakdown([member("F", "adult"), member("M", "child"), member("M", "adult")]),
-    ).toBe("1 fille, 2 garçons · 1 enfant, 2 adultes");
-  });
-
-  it("ne montre que les valeurs renseignées", () => {
-    expect(compositionBreakdown([member(null, "adult"), member(null, null)])).toBe("1 adulte");
-    expect(compositionBreakdown([member("F", null), member(null, null)])).toBe("1 fille");
-    expect(compositionBreakdown([member(null, null)])).toBe("");
-    expect(compositionBreakdown([])).toBe("");
   });
 });

@@ -154,8 +154,8 @@ export function pastSeasonDuplicateMessage(existing: StudentCandidate): string {
 
 /**
  * Coordonnées reprises d'une fiche d'une saison passée (jamais les groupes).
- * Le sexe, stable, est repris ; ni la catégorie (qui change avec l'âge) ni la
- * durée payée (qui change selon la saison).
+ * Ni la catégorie (qui change avec l'âge) ni la durée payée (qui change selon
+ * la saison) ne sont reprises.
  */
 export interface ReusableDetails {
   phone: string | null;
@@ -165,7 +165,6 @@ export interface ReusableDetails {
   guardianPhone: string | null;
   levelId: string | null;
   fftRanking: string | null;
-  sex: string | null;
 }
 
 const REUSABLE_FIELDS = [
@@ -176,12 +175,11 @@ const REUSABLE_FIELDS = [
   "guardianPhone",
   "levelId",
   "fftRanking",
-  "sex",
 ] as const satisfies readonly (keyof ReusableDetails)[];
 
 /**
  * Valeurs de formulaire après « Reprendre ses coordonnées » : téléphone,
- * e-mail, naissance, responsable légal, niveau, classement et sexe de la fiche
+ * e-mail, naissance, responsable légal, niveau et classement de la fiche
  * source remplacent la saisie lorsqu'ils sont connus ; le reste est gardé.
  */
 export function reuseDetails<V extends Record<keyof ReusableDetails, string>>(

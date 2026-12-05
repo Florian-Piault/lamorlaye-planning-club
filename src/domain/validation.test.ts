@@ -32,7 +32,6 @@ const student: StudentFormValues = {
   email: "",
   guardianName: "",
   guardianPhone: "",
-  sex: "",
   category: "",
   paidMinutes: "",
 };
@@ -237,7 +236,6 @@ describe("validation des fiches", () => {
         email: "lea@exemple.fr",
         guardianName: null,
         guardianPhone: null,
-        sex: null,
         category: null,
         paidMinutes: null,
       },
@@ -248,23 +246,20 @@ describe("validation des fiches", () => {
     });
   });
 
-  it("enregistre sexe, catégorie et durée payée, facultatifs", () => {
+  it("enregistre catégorie et durée payée, facultatives", () => {
     expect(
-      validate(studentSchema, { ...student, sex: "F", category: "adult", paidMinutes: "90" }),
-    ).toMatchObject({ ok: true, data: { sex: "F", category: "adult", paidMinutes: 90 } });
+      validate(studentSchema, { ...student, category: "adult", paidMinutes: "90" }),
+    ).toMatchObject({ ok: true, data: { category: "adult", paidMinutes: 90 } });
     expect(
-      validate(studentSchema, { ...student, sex: "M", category: "child", paidMinutes: "60" }),
-    ).toMatchObject({ ok: true, data: { sex: "M", category: "child", paidMinutes: 60 } });
+      validate(studentSchema, { ...student, category: "child", paidMinutes: "60" }),
+    ).toMatchObject({ ok: true, data: { category: "child", paidMinutes: 60 } });
     expect(validate(studentSchema, student)).toMatchObject({
       ok: true,
-      data: { sex: null, category: null, paidMinutes: null },
+      data: { category: null, paidMinutes: null },
     });
-    expect(
-      validate(studentSchema, { ...student, sex: "X", category: "teen", paidMinutes: "120" }),
-    ).toEqual({
+    expect(validate(studentSchema, { ...student, category: "teen", paidMinutes: "120" })).toEqual({
       ok: false,
       errors: {
-        sex: "Sexe invalide.",
         category: "Catégorie invalide.",
         paidMinutes: "Durée invalide.",
       },

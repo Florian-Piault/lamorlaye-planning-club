@@ -9,13 +9,7 @@ import { useDirtyGuard, useGuardedCancel } from "@/components/ui/dialog";
 import { Checkbox, Input, Select } from "@/components/ui/input";
 import type { GroupListItem } from "@/db/repositories/groups";
 import type { StudentIdentity } from "@/db/repositories/students";
-import {
-  type Level,
-  paidDurations,
-  type Student,
-  studentCategories,
-  studentSexes,
-} from "@/db/schema";
+import { type Level, paidDurations, type Student, studentCategories } from "@/db/schema";
 import type { WeeklySlot } from "@/domain/availability";
 import {
   ageRangeLabel,
@@ -32,7 +26,6 @@ import {
   CATEGORY_LABELS,
   PAID_DURATION_LABELS,
   proposeCategory,
-  SEX_LABELS,
   suggestLevel,
 } from "@/domain/students";
 import { isValidDate, todayIso } from "@/domain/time";
@@ -55,7 +48,6 @@ export const emptyStudentValues: StudentFormValues = {
   email: "",
   guardianName: "",
   guardianPhone: "",
-  sex: "",
   category: "",
   paidMinutes: "",
 };
@@ -71,7 +63,6 @@ export function studentValues(student: Student): StudentFormValues {
     email: student.email ?? "",
     guardianName: student.guardianName ?? "",
     guardianPhone: student.guardianPhone ?? "",
-    sex: student.sex ?? "",
     category: student.category ?? "",
     paidMinutes: student.paidMinutes === null ? "" : `${student.paidMinutes}`,
   };
@@ -388,8 +379,9 @@ export function StudentForm({
             {text("email", "E-mail", false, "email")}
           </div>
           {/*
-            Champs courts sur quatre colonnes : la fiche garde la hauteur d'avant
-            les trois listes (L23), et les messages restent visibles sans défiler.
+            Champs courts sur quatre colonnes : la fiche garde à peu près la hauteur
+            d'avant les listes Catégorie et Durée payée (L23), et les messages restent
+            visibles sans défiler.
           */}
           <div className="grid grid-cols-4 gap-4">
             {text("birthDate", "Date de naissance", false, "date")}
@@ -411,22 +403,6 @@ export function StudentForm({
                   {studentCategories.map((category) => (
                     <option key={category} value={category}>
                       {CATEGORY_LABELS[category]}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-            <Field label="Sexe" error={errors.sex}>
-              {(props) => (
-                <Select
-                  {...props}
-                  value={values.sex}
-                  onChange={(e) => set({ sex: e.target.value })}
-                >
-                  <option value="">— Non renseigné —</option>
-                  {studentSexes.map((sex) => (
-                    <option key={sex} value={sex}>
-                      {SEX_LABELS[sex]}
                     </option>
                   ))}
                 </Select>

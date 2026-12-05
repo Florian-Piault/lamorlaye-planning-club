@@ -59,10 +59,6 @@ export type ExceptionKind = (typeof exceptionKinds)[number];
 export const cancellationReasons = ["rain", "instructor_absent", "other"] as const;
 export type CancellationReason = (typeof cancellationReasons)[number];
 
-/** Sexe de l'élève : `F` (fille), `M` (garçon). */
-export const studentSexes = ["F", "M"] as const;
-export type StudentSex = (typeof studentSexes)[number];
-
 /** Catégorie de l'élève : enfant ou adulte. */
 export const studentCategories = ["child", "adult"] as const;
 export type StudentCategory = (typeof studentCategories)[number];
@@ -272,8 +268,7 @@ export const students = sqliteTable(
     /** Responsable légal (élèves mineurs). */
     guardianName: text(),
     guardianPhone: text(),
-    /** Facultatifs (v1.3) : sexe, catégorie enfant/adulte et durée payée en minutes. */
-    sex: text({ enum: studentSexes }),
+    /** Facultatifs (v1.3) : catégorie enfant/adulte et durée payée en minutes. */
     category: text({ enum: studentCategories }),
     paidMinutes: integer().$type<PaidDuration>(),
     ...timestamps,
@@ -281,8 +276,7 @@ export const students = sqliteTable(
   (t) => [
     index("students_season_idx").on(t.seasonId),
     index("students_identity_idx").on(t.lastName, t.firstName, t.birthDate),
-    // Contrôles de colonne (ajoutés par `ALTER TABLE … ADD COLUMN`, migration 0007).
-    check("students_sex_check", inList("sex", studentSexes)),
+    // Contrôles de colonne (ajoutés par `ALTER TABLE … ADD COLUMN`, migration 0009).
     check("students_category_check", inList("category", studentCategories)),
     check("students_paid_minutes_check", sql.raw(`paid_minutes in (${paidDurations.join(", ")})`)),
   ],

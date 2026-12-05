@@ -21,7 +21,6 @@ import {
   levels,
   type PaidDuration,
   type StudentCategory,
-  type StudentSex,
   seasons,
   studentAvailabilities,
   students,
@@ -55,7 +54,6 @@ export interface SeedGroup {
 }
 
 export interface SeedStudentDetails {
-  sex?: StudentSex;
   category?: StudentCategory;
   paidMinutes?: PaidDuration;
 }
@@ -84,7 +82,7 @@ export interface SeedPlanning {
    * Un élève absent de la liste n'a aucune plage (disponible partout).
    */
   studentAvailability?: Record<string, [number, string, string][]>;
-  /** Sexe, catégorie et durée payée des élèves, par prénom (non renseignés par défaut). */
+  /** Catégorie et durée payée des élèves, par prénom (non renseignés par défaut). */
   studentDetails?: Record<string, SeedStudentDetails>;
   /** Périodes de fermeture (bornes incluses). */
   closures?: { label: string; startDate: string; endDate: string }[];
@@ -285,7 +283,6 @@ export async function seedPlanning(spec: SeedPlanning): Promise<void> {
           firstName,
           lastName: "Test",
           phone: "0600000000",
-          sex: details?.sex ?? null,
           category: details?.category ?? null,
           paidMinutes: details?.paidMinutes ?? null,
         });

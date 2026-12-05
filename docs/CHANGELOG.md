@@ -4,6 +4,10 @@ Toutes les évolutions notables de Kairos sont consignées ici. Le format suit [
 
 ## [Non publié]
 
+### Retiré
+
+- **Champ Sexe de l'élève** (L31) : le club ne s'en sert pas. Il disparaît de la fiche élève, de l'import (une colonne « Sexe » ou « Genre » est ignorée comme toute colonne non reconnue), de l'export RGPD et de la reprise des coordonnées d'une saison passée ; la ligne de répartition « 2 filles, 1 garçon · 3 enfants » de la page du groupe est retirée avec lui. La migration automatique `0011` retire la colonne sans toucher aux groupes, aux disponibilités ni aux autres données des élèves ; les valeurs déjà saisies restent dans la sauvegarde « Avant mise à jour ».
+
 ## [1.2.0] - 2026-12-02
 
 Deux chantiers :

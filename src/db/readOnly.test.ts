@@ -109,7 +109,6 @@ const studentInput = {
   email: null,
   guardianName: null,
   guardianPhone: null,
-  sex: null,
   category: null,
   paidMinutes: null,
 };

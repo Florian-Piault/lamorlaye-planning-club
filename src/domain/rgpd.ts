@@ -12,7 +12,7 @@ import type { Season, Student } from "@/db/schema";
 import type { WeeklySlot } from "./availability";
 import { normalizeText } from "./search";
 import { identityKey } from "./studentImport";
-import { CATEGORY_LABELS, PAID_DURATION_LABELS, SEX_LABELS } from "./students";
+import { CATEGORY_LABELS, PAID_DURATION_LABELS } from "./students";
 import { weekdayLabel } from "./time";
 
 /** Fiche d'un élève dans une saison, avec son niveau, ses groupes et ses disponibilités. */
@@ -113,7 +113,6 @@ export function buildStudentExport(records: readonly StudentRecord[], exportedAt
         dateDeNaissance: student.birthDate,
         niveau: levelLabel,
         classementFFT: student.fftRanking,
-        sexe: student.sex ? SEX_LABELS[student.sex] : null,
         catégorie: student.category ? CATEGORY_LABELS[student.category] : null,
         duréePayée: student.paidMinutes ? PAID_DURATION_LABELS[student.paidMinutes] : null,
         responsableLégal:

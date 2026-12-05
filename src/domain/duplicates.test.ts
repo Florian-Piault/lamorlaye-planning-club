@@ -141,7 +141,6 @@ describe("doublons d'élève", () => {
       email: "",
       guardianName: "",
       guardianPhone: "",
-      sex: "",
     };
     expect(
       reuseDetails(values, {
@@ -154,7 +153,6 @@ describe("doublons d'élève", () => {
         guardianPhone: "06 55",
         levelId: "lvl",
         fftRanking: "30/2",
-        sex: null,
       }),
     ).toEqual({
       ...values,
@@ -167,7 +165,7 @@ describe("doublons d'élève", () => {
     });
   });
 
-  it("reprend le sexe, mais ni la catégorie ni la durée payée", () => {
+  it("ne reprend ni le sexe, ni la catégorie, ni la durée payée", () => {
     const values = {
       lastName: "Martin",
       firstName: "Léa",
@@ -178,7 +176,6 @@ describe("doublons d'élève", () => {
       email: "",
       guardianName: "",
       guardianPhone: "",
-      sex: "",
       category: "",
       paidMinutes: "",
     };
@@ -192,11 +189,11 @@ describe("doublons d'élève", () => {
         guardianPhone: null,
         levelId: null,
         fftRanking: null,
-        sex: "F",
-        // Champs de la fiche source jamais repris : ils changent d'une saison à l'autre.
-        ...{ category: "child", paidMinutes: 90 },
+        // Champs de la fiche source jamais repris : catégorie et durée payée changent d'une
+        // saison à l'autre ; le sexe d'une fiche lue avant la migration 0011 n'existe plus.
+        ...{ category: "child", paidMinutes: 90, sex: "F" },
       }),
-    ).toEqual({ ...values, sex: "F" });
+    ).toEqual(values);
   });
 });
 

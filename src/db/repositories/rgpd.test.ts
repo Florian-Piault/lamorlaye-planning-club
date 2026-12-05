@@ -76,7 +76,6 @@ describe("RGPD : fiches d'une personne", () => {
       email: null,
       guardianName: null,
       guardianPhone: null,
-      sex: null,
       category: null,
       paidMinutes: null,
     });
@@ -116,7 +115,6 @@ describe("RGPD : export des données", () => {
       fiche: {
         téléphone: "0612345678",
         responsableLégal: { nom: "Marie Dupont", téléphone: "0698765432" },
-        sexe: "Fille",
         catégorie: "Enfant",
         duréePayée: "1h30",
       },
@@ -131,7 +129,6 @@ describe("RGPD : export des données", () => {
     });
     // La fiche de la saison d'origine (archivée) porte les mêmes valeurs.
     expect(document.saisons[0]?.fiche).toMatchObject({
-      sexe: "Fille",
       catégorie: "Enfant",
       duréePayée: "1h30",
     });
@@ -139,6 +136,8 @@ describe("RGPD : export des données", () => {
     expect(document.saisons[0]?.disponibilités).toHaveLength(2);
     const text = new TextDecoder().decode(studentExportBytes(records, "2027-10-01T08:00:00.000Z"));
     expect(JSON.parse(text)).toEqual(document);
+    // Le sexe, retiré de Kairos (L31), n'apparaît plus dans l'export.
+    expect(text).not.toMatch(/sexe|sex"/i);
     expect(text).toContain('\n  "personne": {');
   });
 });
