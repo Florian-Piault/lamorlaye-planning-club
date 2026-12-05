@@ -4,10 +4,11 @@ Application de bureau pour construire et tenir à jour le **planning des cours c
 
 - **macOS, Windows et Linux**, un seul poste, un seul utilisateur, en français.
 - **100 % hors ligne** : aucune connexion réseau, aucun compte, aucune télémétrie ; les données restent dans une base SQLite locale, sauvegardée automatiquement.
+- Groupes **proposés** à partir des élèves (niveau, âge, durée payée, disponibilités), puis cours **proposés** pour chaque groupe : rien n'est créé sans validation.
 - Grille **jours × courts** avec glisser-déposer (souris et clavier), avertissements de conflits non bloquants, semaine type et semaines datées, stages pendant les vacances.
 - Import d'élèves (CSV, Excel), PDF (semaine, planning par moniteur, feuilles d'appel), exports CSV / Excel, récapitulatif des heures des moniteurs.
 
-Spécifications : [`docs/SPECS.md`](docs/SPECS.md) · découpage en lots : [`.plan/v1/lots.md`](.plan/v1/lots.md), [`.plan/ux-v1-1/lots.md`](.plan/ux-v1-1/lots.md) · nouveautés : [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
+Spécifications : [`docs/SPECS.md`](docs/SPECS.md) · découpage en lots : [`.plan/v1/lots.md`](.plan/v1/lots.md), [`.plan/ux-v1-1/lots.md`](.plan/ux-v1-1/lots.md), [`.plan/composition-groupes/lots.md`](.plan/composition-groupes/lots.md) · nouveautés : [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 
 ## Téléchargement
 

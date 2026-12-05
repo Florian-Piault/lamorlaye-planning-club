@@ -1,7 +1,7 @@
 # Retours du club — constitution des groupes
 
 > Source : questionnaire rempli par le club (réponses en italique dans le document d'origine) et critères d'acceptation qui en ont été tirés.
-> Reçu le 28/11/2026. Statut : à analyser — aucune décision prise.
+> Reçu le 28/11/2026. Statut : traité par les lots L23 à L28 (`.plan/retours-club/`) et L29 à L36 (`.plan/composition-groupes/`) ; verdict final par critère au §5 (05/12/2026).
 
 ## 1. Échange avec le club
 
@@ -135,4 +135,42 @@
 - **Limite de courts simultanés (CA-3.3)** : avertissement seulement, dans la logique « aucun conflit n'est bloquant ».
 - **Composition automatique des groupes** (29/11/2026) : hors périmètre. Le chantier aide à placer des groupes déjà formés ; à rouvrir avec le planning réel du club.
 
-Suite : [spec.md](spec.md) et [lots.md](lots.md) (L23 à L30).
+### Prises le 05/12/2026
+
+- **Composition automatique des groupes** : elle entre dans le périmètre, en mode proposition, après le retour du club du 05/12 (chantier `.plan/composition-groupes/`). L29 et L30 y sont repris.
+- **Taille des groupes** : 4 enfants et 6 adultes, réglables pour chaque saison (le dernier message du club fait foi). Elle sert à la composition ; un groupe créé à la main garde un maximum vide.
+- **Sexe** : le club n'en a pas besoin ; le champ est retiré (L31), la mixité n'est ni recherchée ni contrôlée.
+
+Suite : [spec.md](spec.md) et [lots.md](lots.md) (L23 à L30), puis [composition-groupes](../composition-groupes/spec.md) (L29 à L36).
+
+## 5. Verdict final (L30, 05/12/2026)
+
+> Vérifié sur la copie de travail du lot L30 (base `846f39e`, lots L23 à L36). Les tests qui prouvent chaque critère sont cités dans [`docs/TRACABILITE-V1.3.md`](../../docs/TRACABILITE-V1.3.md) (L23 à L29) et [`docs/TRACABILITE-V1.4.md`](../../docs/TRACABILITE-V1.4.md) (L29 à L36).
+>
+> **Definition of Done** : chaque critère est vérifié sur des jeux de test, dont le parcours de 40 élèves `e2e/composition-placement.spec.ts`. Ces jeux couvrent les cas limites : groupe plein, élève sans disponibilité commune, plus de courts demandés que la limite (le mercredi à 14h, trois groupes pour 2 courts réservés : le troisième est décalé à 15h, alors qu'un court et un moniteur restent libres). **Le planning réel du club n'a pas été reçu** : la recette sur données réelles reste à faire dès réception.
+
+| Critère | Verdict | En bref |
+|---|---|---|
+| CA-1.1 Mixité | Sans objet | Le club n'utilise pas le sexe (05/12) : le champ est retiré (L31). Un groupe peut réunir tout le monde, la mixité n'est ni recherchée ni contrôlée. |
+| CA-1.2 Cinq niveaux | Couvert | Les 5 niveaux du club par défaut (L24). Une tranche d'âge facultative par niveau (L33). La composition ne mêle jamais deux niveaux (L35). |
+| CA-1.3 Enfant / adulte | Couvert | Catégorie de l'élève, proposée d'après la date de naissance (L23). Pas d'âge minimum imposé : la tranche du niveau le permet si le club le souhaite. La composition ne mêle jamais enfants et adultes. |
+| CA-1.4 Capacité | Couvert, chiffres inversés | Le club a répondu 4 enfants et 6 adultes le 05/12 : c'est le réglage « Taille des groupes » de la saison (L34). Un groupe composé reçoit ce maximum, le dépassement reste signalé « Groupe trop plein ». Un groupe créé à la main n'a pas de maximum par défaut (L24). |
+| CA-1.5 Durée payée | Couvert | Durée payée de l'élève (L23). La composition ne mêle jamais 1h et 1h30 (L35). Un groupe mixte en durée reste possible à la main, avec le badge « durée différente » (L25). |
+| CA-2.1 Fiche élève | Couvert | Niveau, catégorie, durée payée et disponibilités. Le sexe est retiré à la demande du club (L31). |
+| CA-2.2 Import / saisie | Partiel | La saisie couvre tous les champs, avec la saisie des disponibilités en série. L'import reprend niveau, catégorie et durée payée, mais **pas les disponibilités** : en attente du document de saisie du club. |
+| CA-3.1 Créneaux depuis les dispos communes | Couvert (en proposition) | La composition donne à chaque groupe un créneau commun à ses élèves et à un moniteur (L35, L36). Le placement propose un cours par groupe sans cours (L29), ou des créneaux pour un groupe (L28). Rien n'est créé sans validation (décision du 28/11). |
+| CA-3.2 Jamais hors disponibilités | Couvert (en proposition) | Composition et placement ne proposent que des créneaux dans les disponibilités des élèves ; un élève indisponible sur le créneau de son groupe est nommé. Un cours placé à la main hors disponibilités reste possible, avec avertissement (décision du 28/11). |
+| CA-3.3 Max 2 courts simultanés | Couvert | Réglage « Courts réservés aux cours » de la saison (L27), avec un avertissement au-delà. Les propositions pour un groupe (L28) et le placement de tous les groupes (L29) ne le dépassent pas, chaque proposition retenue comptant pour les suivantes (Vitest `proposeForGroups` avec un court réservé, et parcours de 40 élèves). La dérogation est un cours placé à la main, signalé. |
+| CA-3.4 Créneaux prioritaires | Couvert, « soir » à confirmer | Mercredi et samedi pour les enfants, à partir de 18h pour les adultes : ordre des propositions (L28), départage de la composition (L35). « Le soir » vaut 18h faute de réponse du club. |
+| CA-4.1 Liste des groupes | Couvert | Compteur total, décompte et filtre par niveau, nombre d'élèves de chaque groupe, indicateur « Aucun cours » (L26). |
+| CA-4.2 Élèves non placés + raison | Couvert | « Sans groupe » dans la liste des élèves (L26). La fenêtre « Composer les groupes » liste les « Élèves non placés » avec l'une des six raisons (L36). Le placement liste les groupes « Non placés » avec leur raison (L29). |
+
+**Restent ouverts**, en attente du club ([Questions au club](../composition-groupes/issues/01-questions-au-club.md), sans réponse au 05/12/2026) :
+- la tranche d'âge de chaque niveau, à saisir dans l'onglet Niveaux ;
+- un écart d'âge maximal dans un groupe ; aujourd'hui, la composition réduit l'écart sans le borner ;
+- la taille minimale d'un groupe incomplet ; aujourd'hui, un groupe existe dès 2 élèves ;
+- deux cours par semaine pour un élève ;
+- l'heure du « soir » ;
+- le document de saisie, pour importer les disponibilités, et le planning réel, pour la recette sur données réelles.
+
+Aucun réglage n'a été changé en L30 : les tranches restent vides, la taille minimale reste 2, et l'écart d'âge reste sans borne.

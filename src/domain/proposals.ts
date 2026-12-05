@@ -155,6 +155,24 @@ export function isPreferredSlot(
   return false;
 }
 
+/**
+ * Créneaux d'une durée à examiner, sans les plages de personne : chaque jour
+ * affiché (sans doublon, dans l'ordre de la semaine) avec les débuts possibles
+ * dans l'amplitude, au pas de 15 min. Commun aux propositions et à la
+ * composition (§7 ter).
+ */
+export function slotGrid(
+  window: { weekdays: readonly number[]; dayStart: number; dayEnd: number },
+  duration: number,
+): { weekdays: number[]; starts: number[] } {
+  const starts: number[] = [];
+  const first = Math.ceil(window.dayStart / PROPOSAL_STEP) * PROPOSAL_STEP;
+  for (let start = first; start + duration <= window.dayEnd; start += PROPOSAL_STEP) {
+    starts.push(start);
+  }
+  return { weekdays: [...new Set(window.weekdays)].sort((a, b) => a - b), starts };
+}
+
 /** Nombre maximal de courts distincts occupés à un même instant de `[start, end[`. */
 function peakCourts(overlapping: readonly ProposalLesson[], start: number): number {
   let peak = 0;
@@ -215,8 +233,8 @@ export function rankSlots(input: ProposalInput): ProposalResult {
   let studentSlot = false;
   let instructorAtStudentSlot = false;
   let freeInstructorAtStudentSlot = false;
-  const first = Math.ceil(input.dayStart / PROPOSAL_STEP) * PROPOSAL_STEP;
-  for (const weekday of [...new Set(input.weekdays)].sort((a, b) => a - b)) {
+  const grid = slotGrid(input, duration);
+  for (const weekday of grid.weekdays) {
     const dayLessons = lessonsByDay.get(weekday) ?? [];
     // Plages du jour lues une fois par jour, pas à chaque départ (mode global : 60 groupes).
     const instructorsOfDay = input.instructors.map((i) => ({
@@ -228,7 +246,7 @@ export function rankSlots(input: ProposalInput): ProposalResult {
       // Aucune plage : disponible partout (§3.5).
       intervals: s.availabilities.length === 0 ? null : intervalsOfDay(s.availabilities, weekday),
     }));
-    for (let start = first; start + duration <= input.dayEnd; start += PROPOSAL_STEP) {
+    for (const start of grid.starts) {
       const end = start + duration;
       const covers = (intervals: readonly Interval[]) =>
         intervals.some((i) => i.start <= start && end <= i.end);

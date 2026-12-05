@@ -33,3 +33,14 @@ Brouillon à envoyer par le responsable (préparé le 05/12/2026) :
 > 5. Peux-tu m'envoyer le document de saisie des élèves (disponibilités, niveau), rempli ou vierge, et le planning actuel ? Ce sont eux qui permettront de régler la composition sur des cas réels.
 >
 > Merci !
+
+## Réponses
+
+Au 05/12/2026, à la clôture du chantier (L30), **aucune réponse reçue**. Toutes les questions restent ouvertes, et rien n'a été ajusté :
+- les tranches des niveaux restent vides ;
+- un groupe existe dès 2 élèves ;
+- la composition réduit l'écart d'âge sans le borner ;
+- un élève ne reçoit qu'un groupe ;
+- les disponibilités ne s'importent pas.
+
+À réception, ajuster ces réglages par la spec et faire la recette sur données réelles (`.plan/retours-club/retours.md`, §5).

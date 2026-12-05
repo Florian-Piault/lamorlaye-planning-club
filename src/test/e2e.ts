@@ -506,3 +506,59 @@ export async function readLessons(seasonName?: string): Promise<
         a.group.localeCompare(b.group),
     );
 }
+
+/**
+ * Groupes de la saison active relus en base, avec leur niveau, leur tranche,
+ * leur maximum et leurs élèves (niveau, durée payée, catégorie, date de
+ * naissance et plages) : vérification d'une composition créée.
+ */
+export async function readGroups(): Promise<
+  {
+    name: string;
+    level: string | null;
+    minAge: number | null;
+    maxAge: number | null;
+    maxSize: number | null;
+    students: {
+      firstName: string;
+      level: string | null;
+      paidMinutes: number | null;
+      category: StudentCategory | null;
+      birthDate: string | null;
+      availability: [number, string, string][];
+    }[];
+  }[]
+> {
+  const { db, season } = await activeSeason();
+  const [groupRows, levelRows, studentRows, memberRows, slotRows] = await Promise.all([
+    db.select().from(groups).where(eq(groups.seasonId, season.id)),
+    db.select().from(levels),
+    db.select().from(students).where(eq(students.seasonId, season.id)),
+    db.select().from(groupStudents),
+    db.select().from(studentAvailabilities),
+  ]);
+  const levelOf = (id: string | null) => levelRows.find((l) => l.id === id)?.label ?? null;
+  return groupRows
+    .map((g) => ({
+      name: g.name,
+      level: levelOf(g.levelId),
+      minAge: g.minAge,
+      maxAge: g.maxAge,
+      maxSize: g.maxSize,
+      students: memberRows
+        .filter((m) => m.groupId === g.id)
+        .flatMap((m) => studentRows.filter((s) => s.id === m.studentId))
+        .map((s) => ({
+          firstName: s.firstName,
+          level: levelOf(s.levelId),
+          paidMinutes: s.paidMinutes,
+          category: s.category,
+          birthDate: s.birthDate,
+          availability: slotRows
+            .filter((a) => a.studentId === s.id)
+            .map((a): [number, string, string] => [a.weekday, a.startTime, a.endTime]),
+        }))
+        .sort((a, b) => a.firstName.localeCompare(b.firstName)),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}

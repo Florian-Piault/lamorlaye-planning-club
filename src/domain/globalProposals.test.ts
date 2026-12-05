@@ -151,6 +151,39 @@ describe("proposeForGroups", () => {
     ]);
   });
 
+  it("une proposition retenue compte dans la limite de courts pour les groupes suivants", () => {
+    // A ne peut venir que de 14h à 15h ; B de 14h à 16h. Deux courts, deux moniteurs.
+    const groups = [
+      { groupId: "A", name: "A", students: [student("Léa", [slot(3, "14:00", "15:00")])] },
+      { groupId: "B", name: "B", students: [student("Tom", [slot(3, "14:00", "16:00")])] },
+    ];
+    const week = [slot(3, "09:00", "21:00")];
+    const club = {
+      groups,
+      memberships: memberships(groups),
+      instructors: [
+        { id: "m1", availabilities: week },
+        { id: "m2", availabilities: week },
+      ],
+    };
+    const placed = (lessonCourtsMax: number | null) =>
+      proposeForGroups(input({ ...club, lessonCourtsMax })).placed.map((p) => [
+        p.groupId,
+        p.proposal.start,
+        p.proposal.courtId,
+      ]);
+    // Sans limite, B prend le second court en même temps que A.
+    expect(placed(null)).toEqual([
+      ["A", h(14), "c1"],
+      ["B", h(14), "c2"],
+    ]);
+    // Un seul court réservé aux cours : B attend la fin du cours de A.
+    expect(placed(1)).toEqual([
+      ["A", h(14), "c1"],
+      ["B", h(15), "c1"],
+    ]);
+  });
+
   it("un élève de deux groupes n'est pas proposé deux fois au même moment", () => {
     const lea = student("Léa", [slot(3, "14:00", "16:00")]);
     const groups = [

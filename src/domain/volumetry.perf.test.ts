@@ -15,6 +15,7 @@ import {
   medianDuration,
   TARGET_VOLUME,
   VOLUME_SEASON,
+  VOLUME_STUDENT_SLOTS,
   volumeCompositionInput,
   volumeConflictReferences,
   volumePlanningState,
@@ -134,18 +135,33 @@ describe("volumétrie cible (§11.5)", () => {
   });
 
   it("prépare la duplication de la saison en moins de 50 ms", async () => {
+    // Plages des élèves comme `seedVolume` : profil selon le rang dans le groupe.
+    const studentAvailabilities = data.students.flatMap((student, i) =>
+      (
+        VOLUME_STUDENT_SLOTS[Math.floor(i / TARGET_VOLUME.groups) % VOLUME_STUDENT_SLOTS.length] ??
+        []
+      ).map(([weekday, startTime, endTime], k) => ({
+        id: `${student.id}-plage-${k}`,
+        studentId: student.id,
+        weekday,
+        startTime,
+        endTime,
+      })),
+    );
     const snapshot = {
       courts: data.courts,
       instructors: data.instructors,
       availabilities: data.availabilities,
       groups: data.groups,
       students: data.students,
+      studentAvailabilities,
       memberships: data.memberships,
       lessons: state.lessons,
     } as unknown as Parameters<typeof planSeasonDuplication>[0];
     const target = { seasonId: "suivante", startDate: "2027-09-01" };
     const plan = planSeasonDuplication(snapshot, VOLUME_SEASON.endDate, target, testContext());
     expect(plan.students).toHaveLength(TARGET_VOLUME.students);
+    expect(plan.studentAvailabilities).toHaveLength(studentAvailabilities.length);
     expect(plan.lessons).toHaveLength(TARGET_VOLUME.lessons);
     expect(plan.memberships).toHaveLength(data.memberships.length);
     const duration = await medianDuration(

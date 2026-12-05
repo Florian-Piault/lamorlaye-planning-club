@@ -24,7 +24,7 @@
 import type { StudentCategory } from "@/db/schema";
 import { isAvailableDuring, isStudentAvailableDuring, type WeeklySlot } from "./availability";
 import { isInAgeRange } from "./groups";
-import { isPreferredSlot, PROPOSAL_STEP } from "./proposals";
+import { isPreferredSlot, slotGrid } from "./proposals";
 import { proposeCategory } from "./students";
 import { isValidDate, minutesToTime, weekdayLabel } from "./time";
 
@@ -343,16 +343,14 @@ function membersOf(list: readonly Candidate[], choice: Choice): Candidate[] {
 }
 
 /**
- * Créneaux candidats d'une durée : jours, amplitude, pas de 15 min, un moniteur
- * disponible. Reprend l'énumération jour × début de `proposeSlots` : copie
- * gardée pour ne pas toucher `proposals.ts` pendant L29, à factoriser après sa
- * fusion.
+ * Créneaux candidats d'une durée : jours, amplitude, pas de 15 min (même
+ * énumération que les propositions, `slotGrid`), un moniteur disponible.
  */
 function candidateSlots(input: CompositionInput, duration: number): CompositionSlot[] {
   const slots: CompositionSlot[] = [];
-  const first = Math.ceil(input.dayStart / PROPOSAL_STEP) * PROPOSAL_STEP;
-  for (const weekday of [...new Set(input.weekdays)].sort((a, b) => a - b)) {
-    for (let start = first; start + duration <= input.dayEnd; start += PROPOSAL_STEP) {
+  const grid = slotGrid(input, duration);
+  for (const weekday of grid.weekdays) {
+    for (const start of grid.starts) {
       const end = start + duration;
       if (input.instructors.some((i) => isAvailableDuring(i.availabilities, weekday, start, end))) {
         slots.push({ weekday, start, end });
