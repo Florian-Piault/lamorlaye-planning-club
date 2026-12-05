@@ -119,21 +119,24 @@ Une fois les groupes formés, il faut encore placer leurs cours un par un : « P
     - les niveaux et leur tranche ;
     - les moniteurs actifs et leurs plages ;
     - les jours affichés, l'amplitude, le début de la saison et les deux tailles de groupe.
+
+    La catégorie retenue est celle renseignée, sinon celle proposée d'après la date de naissance : le moteur la calcule lui-même. Les niveaux passés sont ceux de la saison, archivés compris ; un niveau absent de la liste compte comme « Niveau non renseigné » *(précisé en L35)*.
   - **Sortie** :
     - des groupes proposés, chacun avec son nom proposé, son niveau, sa catégorie, sa durée, sa tranche (celle du niveau), sa taille visée, son créneau commun (jour, début, fin) et ses membres ;
     - des non-placés, chacun avec sa raison.
   - **Algorithme** (approche A de [Algorithmes de composition](issues/03-algorithmes-de-composition.md)) :
     - **Paquets.** Les élèves sont répartis en paquets selon le niveau, la durée et la catégorie, en écartant ceux hors de la tranche de leur niveau.
     - **Créneaux candidats.** Ce sont les créneaux de la durée au pas de 15 min, dans les jours affichés et l'amplitude, et dans les plages d'au moins un moniteur actif. Pour chaque paquet, on calcule l'ensemble des élèves disponibles sur chacun.
-    - **Choix d'un groupe.** À chaque tour, on prend le créneau qui réunit le plus d'élèves, plafonné à la taille visée. On sert d'abord les élèves les plus contraints, ceux qui ont le moins de créneaux. À égalité, on prend les âges les plus proches, puis le créneau prioritaire, puis le plus tôt dans la semaine.
-    - **Élèves sans plage.** Ils ne comptent pas dans le choix des créneaux. Ils complètent ensuite les groupes non pleins de leur paquet, puis forment entre eux des groupes au créneau prioritaire le plus tôt.
-    - **Groupes incomplets.** Un groupe existe dès 2 élèves.
+    - **Choix d'un groupe.** À chaque tour, on prend le créneau qui réunit le plus d'élèves, plafonné à la taille visée. On sert d'abord les élèves les plus contraints, ceux qui ont le moins de créneaux : à effectif égal, le créneau qui sert l'élève le moins souple l'emporte (comparaison des nombres de créneaux de ses membres, du plus petit au plus grand), et sur un créneau trop demandé les moins souples sont retenus d'abord. À égalité, on prend les âges les plus proches, puis le créneau prioritaire, puis le plus tôt dans la semaine. L'écart d'âge ne compte que les dates de naissance connues : un élève sans date ne l'agrandit pas ; sur un créneau trop demandé, les élèves sans date passent avant ceux à date connue, puis viennent les dates connues les plus proches, et un élève sans date compte pour le plus proche en âge. *(Précisé en L35 : la spec ne disait pas où la contrainte entre dans l'ordre, ni comment compter un âge inconnu.)*
+    - **Élèves sans plage.** Ils ne comptent pas dans le choix des créneaux. Ils rejoignent d'abord, un chacun, les élèves avec plages restés seuls de leur paquet (le moins souple d'abord, à l'âge le plus proche, sur son créneau prioritaire le plus tôt), pour placer le plus d'élèves ; ils complètent ensuite les groupes non pleins de leur paquet (les moins remplis d'abord, à l'âge le plus proche), puis forment entre eux des groupes au créneau prioritaire le plus tôt. *(Ajout de L35 : l'élève resté seul n'était pas prévu ; sans cela, il restait non placé alors qu'un élève sans plage pouvait le rejoindre.)*
+    - **Groupes incomplets.** Un groupe existe dès 2 élèves. La taille visée vaut au moins 2 : une taille de saison de 1 (permise par L34) vise 2 élèves *(arbitré en L35)*.
+    - **Créneaux candidats.** *(Écart de L35)* `candidateSlots` recopie l'énumération jour × début de `proposeSlots` pour ne pas toucher `proposals.ts` pendant L29 ; à factoriser après la fusion de L29.
     - **Ordre stable.** Le résultat est trié sur le nom, le prénom puis l'identifiant, pour que la même entrée donne toujours la même sortie.
   - **Raisons**, dans cet ordre ; la première qui s'applique l'emporte :
     1. Donnée manquante : « Niveau non renseigné », « Durée payée non renseignée », « Catégorie non renseignée » (ni catégorie ni date de naissance), ou « Date de naissance non renseignée » quand le niveau a une tranche.
     2. « Âge hors de la tranche du niveau ».
     3. « Aucun créneau possible » : aucune plage de la durée, ou aucun moniteur disponible dans ses plages.
-    4. « Aucun autre élève compatible ».
+    4. « Aucun autre élève compatible » : parmi les élèves de même niveau, durée et catégorie qui ont un créneau possible *(précisé en L35)*.
     5. « Aucun créneau commun avec des élèves compatibles ».
     6. « Seul élève restant ».
   - **Nom proposé** : le libellé du niveau, suivi de « adultes » pour la catégorie Adulte, puis « · jour heure » du créneau commun.

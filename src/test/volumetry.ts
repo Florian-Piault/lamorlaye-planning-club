@@ -25,7 +25,9 @@ import {
 } from "@/db/schema";
 import { INSTRUCTOR_PALETTE } from "@/domain/colors";
 import type { PlanningState } from "@/domain/commands";
+import type { CompositionInput } from "@/domain/composition";
 import type { ConflictReferences } from "@/domain/conflicts";
+import { DEFAULT_LEVELS } from "@/domain/levels";
 import { addDays } from "@/domain/time";
 
 export const TARGET_VOLUME = {
@@ -396,6 +398,45 @@ export const VOLUME_STUDENT_SLOTS: [number, string, string][][] = [
     [6, "09:00", "12:00"],
   ],
 ];
+
+/**
+ * Entrée de la composition (§7 ter) sur le jeu de charge : les 500 élèves,
+ * comptés sans groupe, répartis sur les 5 niveaux du club (Baby tennis avec
+ * une tranche), en 1h ou 1h30, avec les profils de plages de
+ * `VOLUME_STUDENT_SLOTS` (un sur quatre sans plage), et les 20 moniteurs.
+ */
+export function volumeCompositionInput(data: VolumeData): CompositionInput {
+  const levels = DEFAULT_LEVELS.map((label, i) => ({
+    id: `level-${i}`,
+    label,
+    minAge: i === 0 ? 3 : null,
+    maxAge: i === 0 ? 8 : null,
+  }));
+  return {
+    students: data.students.map((student, i) => ({
+      id: student.id,
+      firstName: student.firstName,
+      lastName: student.lastName,
+      levelId: pick(levels, i).id,
+      paidMinutes: i % 3 === 0 ? 90 : 60,
+      category: null,
+      birthDate: student.birthDate,
+      availabilities: pick(VOLUME_STUDENT_SLOTS, Math.floor(i / levels.length)).map(
+        ([weekday, startTime, endTime]) => ({ weekday, startTime, endTime }),
+      ),
+    })),
+    levels,
+    instructors: data.instructors.map((instructor) => ({
+      id: instructor.id,
+      availabilities: data.availabilities.filter((a) => a.instructorId === instructor.id),
+    })),
+    weekdays: [1, 2, 3, 4, 5, 6],
+    dayStart: 8 * 60,
+    dayEnd: 22 * 60,
+    seasonStartDate: VOLUME_SEASON.startDate,
+    groupSizes: { child: 4, adult: 6 },
+  };
+}
 
 /** Cours, exceptions et fermetures sous la forme lue en base (champs absents à `null`). */
 export function volumePlanningState(data: VolumeData): PlanningState {

@@ -283,6 +283,26 @@ Pour un groupe, « Proposer des créneaux » calcule les créneaux du **planning
 - **Choix d'une proposition** : la fenêtre se ferme, le planning passe au planning habituel s'il montrait une semaine précise (depuis la page du groupe, on arrive sur le planning), et « Nouveau cours » s'ouvre pré-rempli (groupe, moniteur, jour, court, début, durée), focus sur le premier champ. Les avertissements du créneau (§7) s'y affichent comme pour toute saisie. Revenir au planning par l'historique ne rouvre pas la proposition.
 - **Performance** : le calcul pour un groupe tient sous la seconde à la volumétrie cible (§11.5).
 
+## 7 ter. Composition proposée des groupes (moteur)
+
+Le moteur de composition **propose** des groupes pour les élèves sans groupe de la saison ; il ne crée rien. Fonction pure du domaine (`src/domain/composition.ts`), voisine du moteur du §7 bis, dont elle reprend le pas de 15 min, la disponibilité d'un élève sur un créneau, la catégorie proposée, l'âge au début de la saison et le créneau prioritaire.
+
+- **Données** : les élèves sans groupe (niveau, durée payée, catégorie, date de naissance, plages), les niveaux et leur tranche d'âge, les moniteurs actifs et leurs plages, les jours affichés, l'amplitude, le début de la saison et la taille des groupes (enfants, adultes). Les cours, les courts et la limite de courts n'entrent pas en compte : ils relèvent du placement (§7 bis).
+- **Critères impératifs** : un groupe proposé n'a qu'un niveau, qu'une durée payée et qu'une catégorie (renseignée, sinon proposée d'après la date de naissance) ; l'âge de chaque membre au début de la saison tombe dans la tranche du niveau quand elle est renseignée ; ses membres ont un **créneau commun** de la durée payée, au pas de 15 min, dans les jours affichés et l'amplitude, dans leurs plages et dans celles d'au moins un moniteur actif. Un élève ne reçoit qu'un groupe.
+- **Taille visée** : celle de la saison pour la catégorie (4 enfants, 6 adultes par défaut), et au moins 2 : une taille de 1 vise 2 élèves. Un groupe est proposé dès 2 élèves (« Incomplet : 2 / 4 »).
+- **Choix des groupes** : à chaque tour, le créneau qui réunit le plus d'élèves, plafonné à la taille visée ; à effectif égal, celui qui sert l'élève qui a le moins de créneaux possibles ; puis les âges les plus proches ; puis le créneau prioritaire (mercredi et samedi pour les enfants, début à 18h ou plus tard pour les adultes) ; puis le plus tôt dans la semaine. Sur un créneau trop demandé, les élèves les moins souples passent d'abord, puis les âges les plus proches. L'écart d'âge ne compte que les dates de naissance connues : un élève sans date (catégorie renseignée, niveau sans tranche) ne l'agrandit pas ; sur un créneau trop demandé, les élèves sans date passent donc avant ceux à date connue, puis viennent les dates connues les plus proches ; et un élève sans date compte pour le plus proche en âge.
+- **Élèves sans plage** (disponibles partout) : ils ne comptent pas dans le choix des créneaux. Ils rejoignent d'abord, un chacun, les élèves restés seuls de leur niveau, durée et catégorie (le moins souple d'abord, à l'âge le plus proche, sur son créneau prioritaire le plus tôt), pour placer le plus d'élèves ; ils complètent ensuite les groupes non pleins (les moins remplis d'abord, à l'âge le plus proche), puis forment entre eux des groupes au premier créneau prioritaire. Ils portent la mention « disponibilités non renseignées ».
+- **Nom proposé** : le libellé du niveau, « adultes » pour la catégorie Adulte, puis le créneau commun : « Mini tennis · mercredi 14:00 », « Initiation adultes · mardi 19:00 ». Le groupe proposé porte aussi la tranche de son niveau et sa taille visée.
+- **Élèves non placés** : chacun reçoit la première raison qui s'applique, dans cet ordre :
+  1. « Niveau non renseigné », « Durée payée non renseignée », « Catégorie non renseignée » (ni catégorie ni date de naissance), ou « Date de naissance non renseignée » quand le niveau a une tranche ;
+  2. « Âge hors de la tranche du niveau » ;
+  3. « Aucun créneau possible » : aucune plage de la durée dans les jours et l'amplitude, ou aucun moniteur disponible dans ses plages ;
+  4. « Aucun autre élève compatible » : aucun autre élève de même niveau, durée et catégorie qui ait un créneau possible ;
+  5. « Aucun créneau commun avec des élèves compatibles » ;
+  6. « Seul élève restant » : les groupes possibles sont formés, et il reste seul.
+- **Déterminisme** : les élèves sont traités et rendus triés par nom, prénom puis identifiant ; la même entrée donne la même sortie, quel que soit l'ordre reçu.
+- **Performance** : la composition de 500 élèves sans groupe tient sous la seconde à la volumétrie cible (§11.5).
+
 ## 8. Gestion des référentiels
 
 Écrans de liste + fiche (création, modification, suppression avec confirmation, recherche) pour : courts, moniteurs (dont disponibilités), groupes (dont composition), élèves, périodes de fermeture, saisons, niveaux.
