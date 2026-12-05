@@ -138,6 +138,8 @@ Vagues possibles :
 
 ## L29 — Propositions pour tous les groupes et non placés (M)
 
+> Repris par le chantier `.plan/composition-groupes/` (05/12/2026), voir son ticket « Articulation avec L29 et L30 ».
+
 **Objectif** : le responsable obtient une première version du planning pour les groupes sans cours, l'accepte ligne par ligne et voit ce qui reste à traiter. Spec : user stories 34 à 36 ; « Implementation Decisions » : Propositions pour tous les groupes.
 
 - Mode global du moteur : groupes du plus contraint au moins contraint, réservation des courts et moniteurs retenus.
@@ -149,6 +151,8 @@ Vagues possibles :
 - Playwright : accepter deux lignes crée deux cours ; « Annuler » (§5.3) retire le dernier ; les groupes acceptés disparaissent des « Aucun cours » de la liste des groupes.
 
 ## L30 — Finitions (S)
+
+> Fusionné dans les finitions du chantier `.plan/composition-groupes/` (05/12/2026).
 
 **Objectif** : le chantier est documenté et prêt à livrer.
 
