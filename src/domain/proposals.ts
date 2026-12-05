@@ -17,7 +17,7 @@
  * dépend que du jour et de l'heure.
  */
 import type { StudentCategory } from "@/db/schema";
-import { isAvailableDuring, isStudentAvailableDuring, type WeeklySlot } from "./availability";
+import { type Interval, intervalsOfDay, type WeeklySlot } from "./availability";
 
 /**
  * « Le soir » des adultes : début à 18h ou plus tard. Le club ne l'a pas
@@ -180,8 +180,18 @@ function compareProposals(a: Proposal, b: Proposal): number {
   );
 }
 
-/** Propositions classées pour le groupe, ou la raison principale de leur absence. */
+/** Propositions classées pour le groupe (10 au plus), ou la raison principale de leur absence. */
 export function proposeSlots(input: ProposalInput): ProposalResult {
+  const result = rankSlots(input);
+  return { ...result, proposals: result.proposals.slice(0, MAX_PROPOSALS) };
+}
+
+/**
+ * Tous les créneaux possibles pour le groupe, classés, sans plafond : le mode
+ * global (`globalProposals.ts`) en compte le nombre pour savoir quel groupe est
+ * le plus contraint.
+ */
+export function rankSlots(input: ProposalInput): ProposalResult {
   const { students, durationMinutes: duration } = input;
   const priority = groupCategory(students);
   const unconstrained = students.every((s) => s.availabilities.length === 0);
@@ -208,18 +218,32 @@ export function proposeSlots(input: ProposalInput): ProposalResult {
   const first = Math.ceil(input.dayStart / PROPOSAL_STEP) * PROPOSAL_STEP;
   for (const weekday of [...new Set(input.weekdays)].sort((a, b) => a - b)) {
     const dayLessons = lessonsByDay.get(weekday) ?? [];
+    // Plages du jour lues une fois par jour, pas à chaque départ (mode global : 60 groupes).
+    const instructorsOfDay = input.instructors.map((i) => ({
+      instructor: i,
+      intervals: intervalsOfDay(i.availabilities, weekday),
+    }));
+    const studentsOfDay = students.map((s) => ({
+      student: s,
+      // Aucune plage : disponible partout (§3.5).
+      intervals: s.availabilities.length === 0 ? null : intervalsOfDay(s.availabilities, weekday),
+    }));
     for (let start = first; start + duration <= input.dayEnd; start += PROPOSAL_STEP) {
       const end = start + duration;
-      const available = input.instructors.filter((i) =>
-        isAvailableDuring(i.availabilities, weekday, start, end),
-      );
+      const covers = (intervals: readonly Interval[]) =>
+        intervals.some((i) => i.start <= start && end <= i.end);
+      const available = instructorsOfDay
+        .filter(({ intervals }) => covers(intervals))
+        .map(({ instructor }) => instructor);
       if (available.length > 0) instructorSomewhere = true;
       const overlapping = dayLessons.filter((l) => l.start < end && start < l.end);
-      const unavailable = students.filter(
-        (s) =>
-          !isStudentAvailableDuring(s.availabilities, weekday, start, end) ||
-          overlapping.some((l) => l.groupId !== null && groupsOf.get(s.id)?.has(l.groupId)),
-      );
+      const unavailable = studentsOfDay
+        .filter(
+          ({ student, intervals }) =>
+            (intervals !== null && !covers(intervals)) ||
+            overlapping.some((l) => l.groupId !== null && groupsOf.get(student.id)?.has(l.groupId)),
+        )
+        .map(({ student }) => student);
       if (students.length > 0 && unavailable.length === students.length) continue;
       studentSlot = true;
       if (available.length > 0) instructorAtStudentSlot = true;
@@ -255,5 +279,5 @@ export function proposeSlots(input: ProposalInput): ProposalResult {
     else if (!freeInstructorAtStudentSlot) reason = "instructors_busy";
     else reason = "no_free_court";
   }
-  return { proposals: proposals.slice(0, MAX_PROPOSALS), reason, unconstrained, priority };
+  return { proposals, reason, unconstrained, priority };
 }

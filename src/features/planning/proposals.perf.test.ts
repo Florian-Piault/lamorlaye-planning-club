@@ -12,7 +12,7 @@ import {
   VOLUME_SEASON,
   VOLUME_STUDENT_SLOTS,
 } from "@/test/volumetry";
-import { type ProposalSource, proposalsFor } from "./proposals";
+import { type ProposalSource, proposalsFor, proposalsForGroups } from "./proposals";
 
 // Club à la volumétrie cible (§11.5), avec les plages d'élèves de `seedVolume({ studentAvailability: true })`.
 const data = buildVolumeData("saison");
@@ -66,5 +66,20 @@ describe("performance", () => {
         label: `propositions ${limit ?? "sans limite"}`,
       }),
     ).toBeLessThan(perfLimit(1000));
+  });
+});
+
+describe("performance du mode global", () => {
+  it("propose pour 60 groupes sans cours en moins de 200 ms", async () => {
+    // Aucun cours placé : les 60 groupes de la volumétrie cible sont sans cours.
+    const club: ProposalSource = { ...source(8), lessons: [] };
+    const groups = data.groups.map((g) => ({ id: g.id, name: g.name, active: true }));
+    expect(groups).toHaveLength(TARGET_VOLUME.groups);
+    const run = () => proposalsForGroups(club, groups);
+    // Le calcul travaille : la plupart des groupes reçoivent une proposition.
+    expect(run().placed.length).toBeGreaterThan(TARGET_VOLUME.groups / 2);
+    expect(
+      await medianDuration(run, { runs: 5, warmup: 1, label: "mode global, 60 groupes" }),
+    ).toBeLessThan(perfLimit(200));
   });
 });

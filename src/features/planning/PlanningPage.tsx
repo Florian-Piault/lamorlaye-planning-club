@@ -1,5 +1,5 @@
 import { DndContext } from "@dnd-kit/core";
-import { FileDown, LandPlot, Lock, Plus, Redo2, Undo2 } from "lucide-react";
+import { FileDown, LandPlot, Lock, Plus, Redo2, Sparkles, Undo2 } from "lucide-react";
 import {
   type ReactNode,
   type RefObject,
@@ -45,6 +45,7 @@ import { cn } from "@/lib/utils";
 import { DayBar } from "./components/DayBar";
 import { DragFeedback } from "./components/DragFeedback";
 import { FiltersMenu } from "./components/Filters";
+import { GROUPS_PROPOSALS_TITLE, GroupsProposalsDialog } from "./components/GroupsProposalsDialog";
 import { Legend, type LegendEntry } from "./components/Legend";
 import { type LessonFormValues, LessonPanel } from "./components/LessonPanel";
 import { OccurrenceActions } from "./components/OccurrenceActions";
@@ -131,6 +132,7 @@ import {
   shadedGroupId,
   useInteraction,
 } from "./interaction";
+import { asksGroupsProposals } from "./navigation";
 import { type ProposalChoice, type ProposalSource, proposalSourceOn } from "./proposals";
 import { loadPlanningReferences, type PlanningReferences } from "./references";
 import { PlanningStore, usePlanningSnapshot } from "./store";
@@ -312,6 +314,8 @@ function PlanningWorkspace({ season, refs, store, onReferencesChanged }: Workspa
   const [pdfOpen, setPdfOpen] = useState(false);
   /** Groupe de la fenêtre « Proposer des créneaux » ouverte (§7 bis). */
   const [proposalsGroupId, setProposalsGroupId] = useState<string | null>(null);
+  /** Fenêtre « Proposer pour les groupes sans cours » ouverte (§7 bis, mode global). */
+  const [groupsProposalsOpen, setGroupsProposalsOpen] = useState(false);
   const [paper, setPaper] = useState<PaperSize>(rememberedPaper);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
@@ -805,35 +809,67 @@ function PlanningWorkspace({ season, refs, store, onReferencesChanged }: Workspa
   );
 
   /**
-   * Proposition choisie (§7 bis) : « Nouveau cours » pré-rempli sur le planning
-   * habituel, où l'on revient si une semaine précise était affichée.
+   * Action des propositions (§7 bis), sur le planning habituel : on y revient si
+   * une semaine précise était affichée, après la garde du panneau ; le panneau
+   * se ferme, brouillon et sélection sont vidés.
    */
-  const openProposal = useCallback(
-    (choice: ProposalChoice) => {
+  const onTypeMode = useCallback(
+    (action: () => void) => {
       if (readOnly) return;
       guardPanel(() => {
         if (mode.kind !== "type") {
           rememberedModes.set(season.id, TYPE_MODE);
           setModeState(TYPE_MODE);
         }
+        setPanel(null);
         interaction.update({ draft: null });
         setSelectedId(null);
-        setPanel({ mode: "create", key: Date.now(), initial: { ...choice, note: "" } });
+        action();
       });
     },
     [interaction, readOnly, guardPanel, mode.kind, season.id],
   );
 
+  /** Proposition choisie (§7 bis) : « Nouveau cours » pré-rempli sur le planning habituel. */
+  const openProposal = useCallback(
+    (choice: ProposalChoice) =>
+      onTypeMode(() =>
+        setPanel({ mode: "create", key: Date.now(), initial: { ...choice, note: "" } }),
+      ),
+    [onTypeMode],
+  );
+
+  /** « Proposer pour les groupes sans cours » (§7 bis, mode global), sur le planning habituel. */
+  const openGroupsProposals = useCallback(
+    () =>
+      onTypeMode(() => {
+        // Le toast d'une commande antérieure (son « Annuler cette action ») reste
+        // cliquable au-dessus de la fenêtre : il est fermé, pour que seules les
+        // acceptations faites dans la fenêtre s'y annulent (les propositions,
+        // figées, sont calculées sur le planning de l'ouverture).
+        toast.dismiss();
+        setGroupsProposalsOpen(true);
+      }),
+    [onTypeMode, toast],
+  );
+
   // Arrivée depuis la page d'un groupe, une proposition choisie : elle est
   // ouverte une fois, puis retirée de l'historique (un retour ne la rouvre pas).
+  // De même pour le paramètre d'ouverture de « Proposer pour les groupes sans
+  // cours » (`navigation.ts`), retiré de l'adresse.
   const location = useLocation();
   const navigate = useNavigate();
   const arrivedProposal = (location.state as { proposal?: ProposalChoice } | null)?.proposal;
+  const arrivedGroupsProposals = asksGroupsProposals(location.search);
   useEffect(() => {
-    if (!arrivedProposal) return;
-    openProposal(arrivedProposal);
-    navigate(".", { replace: true, state: null });
-  }, [arrivedProposal, openProposal, navigate]);
+    if (arrivedProposal) {
+      openProposal(arrivedProposal);
+      navigate(".", { replace: true, state: null });
+    } else if (arrivedGroupsProposals) {
+      openGroupsProposals();
+      navigate(".", { replace: true, state: null });
+    }
+  }, [arrivedProposal, arrivedGroupsProposals, openProposal, openGroupsProposals, navigate]);
 
   const proposalSource: ProposalSource = useMemo(
     () => proposalSourceOn(refs, lessons, season, today),
@@ -1423,6 +1459,7 @@ function PlanningWorkspace({ season, refs, store, onReferencesChanged }: Workspa
           names={legendEntries}
           laterChanges={mode.kind === "type" ? laterChangesSummary(lessons, referenceDate) : null}
           shadedGroupName={shadedGroupName}
+          onProposeForGroups={openGroupsProposals}
         />
         <DayBar
           weekdays={allWeekdays}
@@ -1494,6 +1531,18 @@ function PlanningWorkspace({ season, refs, store, onReferencesChanged }: Workspa
           openProposal(choice);
         }}
       />
+      <GroupsProposalsDialog
+        open={groupsProposalsOpen}
+        onOpenChange={setGroupsProposalsOpen}
+        source={proposalSource}
+        groups={refs.groups}
+        onAccept={(choice) =>
+          // Toujours au planning habituel : la fenêtre ne s'ouvre que là.
+          run((state) =>
+            saveItem(state, { ...ctx, mode: TYPE_MODE }, null, { ...choice, note: "" }),
+          ) !== false
+        }
+      />
       <PdfPreviewDialog
         job={pdfJob}
         onClose={() => setPdfOpen(false)}
@@ -1534,6 +1583,7 @@ function ModeBar({
   names,
   laterChanges,
   shadedGroupName,
+  onProposeForGroups,
 }: {
   readOnly: boolean;
   mode: PlanningMode;
@@ -1541,6 +1591,8 @@ function ModeBar({
   names: readonly LegendEntry[];
   laterChanges: { label: string; detail: string } | null;
   shadedGroupName: (groupId: string, durationMinutes: number | null) => string | null;
+  /** « Proposer pour les groupes sans cours » (§7 bis), au planning habituel seulement. */
+  onProposeForGroups: () => void;
 }) {
   const hatched = useInteraction(interaction, hatchedInstructorId);
   const entry = hatched ? names.find((n) => n.id === hatched) : undefined;
@@ -1573,6 +1625,16 @@ function ModeBar({
         >
           Périodes de fermeture
         </Link>
+      )}
+      {!readOnly && mode.kind === "type" && (
+        <button
+          type="button"
+          onClick={onProposeForGroups}
+          className="inline-flex shrink-0 items-center gap-1 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-white"
+        >
+          <Sparkles aria-hidden className="size-3" />
+          {GROUPS_PROPOSALS_TITLE}
+        </button>
       )}
       <div className="ml-auto flex min-w-0 items-center justify-end gap-1.5">
         {laterChanges && (

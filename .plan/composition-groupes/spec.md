@@ -153,6 +153,8 @@ Une fois les groupes formés, il faut encore placer leurs cours un par un : « P
   - section « Non placés » qui donne la raison de chaque **groupe**.
 
   Deux points d'entrée : le toast après la composition, et un bouton du planning habituel. Le risque « pas sans le jeu réel du club » reste valable.
+
+  *(L29, précisé)* Le bouton est dans la barre de mode du planning habituel (la barre d'outils, sur une ligne à 960 px, n'a plus de place) ; par la navigation, l'ouverture repasse au planning habituel si une semaine précise était affichée. Le toast y mène par la navigation vers `#/planning?proposer=groupes-sans-cours` (aide `useOpenGroupsProposals`). La contrainte d'un groupe est son nombre de créneaux possibles sur le planning de départ, l'ordre alphabétique français des noms départage. Un groupe sans élève n'est pas placé (raison « Aucun élève dans le groupe »). Le calcul est figé pendant que la fenêtre est ouverte : écarter une ligne ne libère pas son créneau pour les autres (ses élèves quittent les non placés), la réouverture recalcule ; « Cours créé » se lit dans le planning, une annulation rend la ligne acceptable. Détail dans `docs/SPECS.md` §7 bis.
 - **Spec produit.** `docs/SPECS.md` évolue dans ces sections : §2 (glossaire), §3.1 (tailles des groupes), §3.4 (tranche proposée), §3.5 (sexe retiré), §3.5 bis (tranche du niveau), §4.5 (ordre des étapes), §7 bis (mode global), §8 (encart et fenêtre de composition, répartition retirée), §9.1 (import) et §11.6 (RGPD). Les lots L29 et L30 de `retours-club` y renvoient à ce chantier.
 
 ## Testing Decisions
