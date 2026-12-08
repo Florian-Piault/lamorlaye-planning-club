@@ -34,6 +34,7 @@ Migrations automatiques `0010` à `0012`, précédées d'une sauvegarde « Avant
 
 ### Retiré
 
+- **Installateur macOS Intel** : aucun poste du club ne l'utilise. Seuls les Mac Apple Silicon (M1 et suivants) reçoivent un `.dmg`.
 - **Champ Sexe de l'élève** (L31) : le club ne s'en sert pas. Il disparaît de la fiche élève, de l'import (une colonne « Sexe » ou « Genre » est ignorée comme toute colonne non reconnue), de l'export RGPD et de la reprise des coordonnées d'une saison passée ; la ligne de répartition « 2 filles, 1 garçon · 3 enfants » de la page du groupe est retirée avec lui. La migration automatique `0011` retire la colonne sans toucher aux groupes, aux disponibilités ni aux autres données des élèves ; les valeurs déjà saisies restent dans la sauvegarde « Avant mise à jour ».
 
 ### Limites connues

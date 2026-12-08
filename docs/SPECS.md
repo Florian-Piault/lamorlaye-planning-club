@@ -409,7 +409,7 @@ Les onglets du club se suivent dans l'ordre Saison, Courts, Moniteurs, Élèves,
 ## 11. Exigences non fonctionnelles
 
 ### 11.1 Plateformes et installation
-- macOS (versions récentes, Intel et Apple Silicon), Windows 10/11, Linux (distributions courantes de type Ubuntu/Debian, Fedora).
+- macOS (versions récentes, Apple Silicon), Windows 10/11, Linux (distributions courantes de type Ubuntu/Debian, Fedora).
 - Installateurs natifs : `.dmg` (macOS), `.msi` ou `.exe` (Windows), `.AppImage` et `.deb` (Linux). Installation sans droits administrateur si possible.
 - Binaires non signés en V1, avec une notice d'installation ; signature prévue en cas de diffusion plus large (voir §12.2).
 
@@ -472,7 +472,7 @@ Développement : un développeur assisté par Claude Code, principalement en Typ
 | Excel / CSV | **SheetJS CE** (installé depuis `cdn.sheetjs.com`, pas npm) + **PapaParse** | Lecture .xlsx/.xls/.ods et CSV (détection du séparateur et de l'encodage) ; exports. |
 | Tests | **Vitest** (domaine, composants avec Testing Library) + **Playwright** | Tests de bout en bout sur le front servi par Vite, la base étant remplacée par **sql.js** (SQLite en mémoire). Les tests de bout en bout dans Tauri même ne sont pas disponibles sur macOS. |
 | Outillage | **pnpm**, **Biome** (vérification et formatage) | Un seul projet, pas de monorepo. |
-| Build / CI | **GitHub Actions** + `tauri-action` | Matrice macOS (Intel + Apple Silicon), Windows, Linux → `.dmg`, `.msi`, `.AppImage`, `.deb`. |
+| Build / CI | **GitHub Actions** + `tauri-action` | Matrice macOS (Apple Silicon), Windows, Linux → `.dmg`, `.msi`, `.AppImage`, `.deb`. |
 
 ### 12.2 Contraintes d'implémentation
 

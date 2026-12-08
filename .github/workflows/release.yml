@@ -101,8 +101,6 @@ jobs:
           all='[
             {"os": "macos", "name": "macOS Apple Silicon", "platform": "macos-latest",
              "target": "aarch64-apple-darwin", "args": "--target aarch64-apple-darwin --bundles dmg"},
-            {"os": "macos", "name": "macOS Intel", "platform": "macos-latest",
-             "target": "x86_64-apple-darwin", "args": "--target x86_64-apple-darwin --bundles dmg"},
             {"os": "windows", "name": "Windows", "platform": "windows-latest",
              "target": "", "args": "--bundles msi,nsis"},
             {"os": "linux", "name": "Linux", "platform": "ubuntu-22.04",
@@ -154,7 +152,7 @@ jobs:
               "",
               "Les installateurs ne sont pas signés : suivez la notice `docs/INSTALLATION.md` pour contourner l'alerte de macOS (Gatekeeper) ou de Windows (SmartScreen).",
               "",
-              "- macOS Apple Silicon et Intel : `.dmg`",
+              "- macOS Apple Silicon : `.dmg`",
               "- Windows 10/11 : `.exe` (installation sans droits administrateur) ou `.msi`",
               "- Linux : `.AppImage` ou `.deb`",
             ].join("\n");

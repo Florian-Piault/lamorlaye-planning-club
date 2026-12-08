@@ -16,7 +16,7 @@
 
 | Section | Exigence | Lots | Vérification |
 |---|---|---|---|
-| §1 | Application de bureau multiplateforme de planning des cours collectifs | L0–L8 | C: matrice de build macOS (Intel, Apple Silicon), Windows, Linux (`ci.yml`, `release.yml`) ; M: 1.1–1.3 |
+| §1 | Application de bureau multiplateforme de planning des cours collectifs | L0–L8 | C: matrice de build macOS (Apple Silicon), Windows, Linux (`ci.yml`, `release.yml`) ; M: 1.1–1.3 |
 | §1.1 | 100 % hors ligne, aucune requête réseau, aucun compte | L0 | E: `navigation.spec.ts` « navigue entre les écrans sans aucune requête externe », « utilise la police embarquée » ; C: CSP et capacités sans HTTP ; M: 1.6 |
 | §1.1 | Un seul poste, un seul utilisateur, pas d'authentification | L0 | Par construction (aucun écran de connexion, base locale) ; E: `navigation.spec.ts` (accès direct aux écrans) |
 | §1.1 | Langue : français uniquement | L0–L8 | Tous les scénarios E: vérifient des libellés français ; installateurs en français (`tauri.conf.json` : WiX `fr-FR`, NSIS `French`) |
@@ -106,7 +106,7 @@
 
 | Section | Exigence | Lots | Vérification |
 |---|---|---|---|
-| §11.1 | macOS (Intel + Apple Silicon), Windows 10/11, Linux | L0, L8 | C: matrice `ci.yml` et `release.yml` ; M: tableau des environnements |
+| §11.1 | macOS (Apple Silicon), Windows 10/11, Linux | L0, L8 | C: matrice `ci.yml` et `release.yml` ; M: tableau des environnements |
 | §11.1 | Installateurs `.dmg`, `.msi` / `.exe`, `.AppImage`, `.deb` ; sans droits administrateur si possible | L0, L8 | C: `tauri.conf.json` (cibles `dmg`, `msi`, `nsis`, `appimage`, `deb` ; NSIS `currentUser` sans droits administrateur, ajouté en L8) ; M: 1.1–1.2. Non testable automatiquement : installation réelle sur chaque OS |
 | §11.1 | Binaires non signés avec notice d'installation | L8 | `docs/INSTALLATION.md` ; M: 1.1 |
 | §11.2 | Aucune connexion réseau (télémétrie, polices, mises à jour) | L0 | E: `navigation.spec.ts` ; C: CSP (`default-src 'self'`, `connect-src` limité à l'IPC), capacités sans HTTP, pas de `tauri-plugin-updater` ; M: 1.6 |

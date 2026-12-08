@@ -18,7 +18,6 @@ Dernière version : **[Kairos 1.2.0](https://github.com/Florian-Piault/lamorlaye
 | Système | Installateur | Remarque |
 | --- | --- | --- |
 | macOS — Apple Silicon (M1 et suivants) | [Kairos_1.2.0_aarch64.dmg](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.2.0/Kairos_1.2.0_aarch64.dmg) | Menu Apple › À propos de ce Mac : puce « Apple M… » |
-| macOS — Intel | [Kairos_1.2.0_x64.dmg](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.2.0/Kairos_1.2.0_x64.dmg) | Processeur « Intel » |
 | Windows 10 / 11 | [Kairos_1.2.0_x64-setup.exe](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.2.0/Kairos_1.2.0_x64-setup.exe) | Recommandé : installation sans droits administrateur |
 | Windows 10 / 11 (parc géré) | [Kairos_1.2.0_x64_fr-FR.msi](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.2.0/Kairos_1.2.0_x64_fr-FR.msi) | Installation pour tous les utilisateurs, droits administrateur |
 | Linux (toutes distributions) | [Kairos_1.2.0_amd64.AppImage](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.2.0/Kairos_1.2.0_amd64.AppImage) | Rendre exécutable : `chmod +x Kairos_*.AppImage` |

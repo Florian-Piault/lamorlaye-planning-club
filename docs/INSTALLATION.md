@@ -13,13 +13,12 @@ Téléchargez **uniquement** les installateurs publiés dans les *Releases* du d
 | Système | Fichier à télécharger | Exemple de nom |
 |---|---|---|
 | macOS Apple Silicon (M1, M2…) | `.dmg` `aarch64` | `Kairos_1.1.0_aarch64.dmg` |
-| macOS Intel | `.dmg` `x64` | `Kairos_1.1.0_x64.dmg` |
 | Windows 10 / 11 (sans droits administrateur) | `.exe` | `Kairos_1.1.0_x64-setup.exe` |
 | Windows 10 / 11 (installation pour tous les utilisateurs) | `.msi` | `Kairos_1.1.0_x64_fr-FR.msi` |
 | Linux (toutes distributions) | `.AppImage` | `Kairos_1.1.0_amd64.AppImage` |
 | Linux Debian / Ubuntu | `.deb` | `Kairos_1.1.0_amd64.deb` |
 
-Pour savoir si votre Mac est Apple Silicon ou Intel : menu  › *À propos de ce Mac* › ligne *Puce* (Apple M…) ou *Processeur* (Intel).
+Les Mac à processeur Intel ne sont plus pris en charge depuis la 1.3.0. Pour vérifier votre Mac : menu  › *À propos de ce Mac* › ligne *Puce* (Apple M…).
 
 Configuration minimale : écran de **1366 × 768** ou plus ; macOS récent, Windows 10 ou 11, Linux de type Ubuntu 22.04 / Debian 12 / Fedora 39 ou plus récent.
 

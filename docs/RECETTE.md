@@ -17,7 +17,6 @@ Club de démonstration minimal : saison 2026-2027 (lundi → samedi, 8h–22h), 
 | Poste | Système | Moteur web | Installateur | Testeur | Date | Résultat |
 |---|---|---|---|---|---|---|
 | Mac Apple Silicon | macOS 15 ou plus | WebKit (WKWebView) | `.dmg` aarch64 | | | |
-| Mac Intel | macOS 13 ou plus | WebKit (WKWebView) | `.dmg` x64 | | | |
 | PC | Windows 11 | WebView2 (Chromium) | `.exe` puis `.msi` | | | |
 | PC | Windows 10 22H2 | WebView2 (Chromium) | `.exe` | | | |
 | PC | Ubuntu 24.04 (GNOME) | WebKitGTK 4.1 | `.deb` puis `.AppImage` | | | |
