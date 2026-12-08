@@ -4,6 +4,7 @@ mod crypto;
 mod db;
 mod import;
 mod output;
+mod window;
 
 use std::fs;
 
@@ -25,6 +26,9 @@ pub fn run() {
             app.manage(backup::BackupDirectory(data_dir.join(BACKUPS_DIR)));
             app.manage(import::PendingImport::default());
             app.manage(output::LastOutput::default());
+            if let Some(main) = app.get_webview_window("main") {
+                window::fit_to_screen(&main)?;
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

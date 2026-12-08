@@ -430,7 +430,7 @@ Les onglets du club se suivent dans l'ordre Saison, Courts, Moniteurs, Élèves,
 ### 11.5 Performances et ergonomie
 - Volumétrie cible : 10 courts, 20 moniteurs, 60 groupes, 500 élèves, 150 cours dans la semaine type.
 - Affichage d'une semaine et retour visuel du glisser-déposer instantanés (< 100 ms perçus).
-- Résolution minimale : 1366 × 768. Thèmes clair et sombre suivant le réglage du système.
+- Résolution minimale : 1366 × 768. Sur un écran plus petit en points (mise à l'échelle Windows, ex. 150 % sur 1920 × 1200), la fenêtre s'ouvre agrandie dans la zone utile, sans passer sous la barre des tâches. Thèmes clair et sombre suivant le réglage du système.
 - Raccourcis clavier : Suppr (supprimer le cours sélectionné), Ctrl/Cmd+Z / Maj+Z, Ctrl/Cmd+N (nouveau cours), ← / → (semaine précédente / suivante), Ctrl/Cmd+P (imprimer). Les touches annoncées à l'écran suivent le système : ⌘, ⌥, ⇧, ⌫ sur macOS ; Ctrl, Alt, Maj, Suppr ailleurs. Aucun raccourci d'une seule lettre : pour créer un cours, seul Ctrl/⌘ N existe et est annoncé (bulle de « + Nouveau cours », mode d'emploi du §4.5 ; B4).
 - **Rien ne bouge sous le curseur** (v1.1) :
   - les avertissements et l'erreur générale d'un formulaire s'affichent dans une **zone de message réservée** de deux lignes, toujours présente au-dessus des boutons (vide = blanc) ; l'erreur passe en tête, en rouge ; au-delà de deux messages, la dernière ligne devient « + N autres avertissements », dépliable au clic. Elle accueille aussi « Élève mineur… », les avertissements du créneau du panneau de cours et les alertes de la fiche groupe ;
