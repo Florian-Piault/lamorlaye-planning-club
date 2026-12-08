@@ -13,15 +13,15 @@ Spécifications : [`docs/SPECS.md`](docs/SPECS.md) · découpage en lots : [`.pl
 ## Téléchargement
 
 <!-- telechargement:debut — liens mis à jour par le job `readme` de release.yml -->
-Dernière version : **[Kairos 1.2.0](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/tag/v1.2.0)** · [toutes les versions](https://github.com/Florian-Piault/lamorlaye-planning-club/releases)
+Dernière version : **[Kairos 1.3.0](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/tag/v1.3.0)** · [toutes les versions](https://github.com/Florian-Piault/lamorlaye-planning-club/releases)
 
 | Système | Installateur | Remarque |
 | --- | --- | --- |
-| macOS — Apple Silicon (M1 et suivants) | [Kairos_1.2.0_aarch64.dmg](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.2.0/Kairos_1.2.0_aarch64.dmg) | Menu Apple › À propos de ce Mac : puce « Apple M… » |
-| Windows 10 / 11 | [Kairos_1.2.0_x64-setup.exe](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.2.0/Kairos_1.2.0_x64-setup.exe) | Recommandé : installation sans droits administrateur |
-| Windows 10 / 11 (parc géré) | [Kairos_1.2.0_x64_fr-FR.msi](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.2.0/Kairos_1.2.0_x64_fr-FR.msi) | Installation pour tous les utilisateurs, droits administrateur |
-| Linux (toutes distributions) | [Kairos_1.2.0_amd64.AppImage](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.2.0/Kairos_1.2.0_amd64.AppImage) | Rendre exécutable : `chmod +x Kairos_*.AppImage` |
-| Linux — Debian, Ubuntu | [Kairos_1.2.0_amd64.deb](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.2.0/Kairos_1.2.0_amd64.deb) | `sudo apt install ./Kairos_1.2.0_amd64.deb` |
+| macOS — Apple Silicon (M1 et suivants) | [Kairos_1.3.0_aarch64.dmg](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.3.0/Kairos_1.3.0_aarch64.dmg) | Menu Apple › À propos de ce Mac : puce « Apple M… » |
+| Windows 10 / 11 | [Kairos_1.3.0_x64-setup.exe](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.3.0/Kairos_1.3.0_x64-setup.exe) | Recommandé : installation sans droits administrateur |
+| Windows 10 / 11 (parc géré) | [Kairos_1.3.0_x64_fr-FR.msi](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.3.0/Kairos_1.3.0_x64_fr-FR.msi) | Installation pour tous les utilisateurs, droits administrateur |
+| Linux (toutes distributions) | [Kairos_1.3.0_amd64.AppImage](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.3.0/Kairos_1.3.0_amd64.AppImage) | Rendre exécutable : `chmod +x Kairos_*.AppImage` |
+| Linux — Debian, Ubuntu | [Kairos_1.3.0_amd64.deb](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.3.0/Kairos_1.3.0_amd64.deb) | `sudo apt install ./Kairos_1.3.0_amd64.deb` |
 <!-- telechargement:fin -->
 
 Les installateurs ne sont pas signés : au premier lancement, macOS (Gatekeeper) ou Windows (SmartScreen) affichent une alerte. Suivez la [notice d'installation](docs/INSTALLATION.md) pour autoriser l'application et connaître l'emplacement des données.
