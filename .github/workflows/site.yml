@@ -1,0 +1,50 @@
+name: Site de téléchargement
+
+# Page GitHub Pages pour télécharger Kairos sans passer par GitHub :
+# présentation, bouton vers la dernière version, tableau de toutes les versions
+# et leurs notes. Reconstruite à chaque release publiée, modifiée ou supprimée,
+# et à chaque changement de site/ sur main.
+#
+# Prérequis (une fois) : Settings > Pages > Build and deployment > Source : GitHub Actions.
+on:
+  release:
+    types: [published, edited, deleted]
+  push:
+    branches: [main]
+    paths: ["site/**", "public/favicon.svg", "scripts/build-site.sh", ".github/workflows/site.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    name: Construction et publication
+    runs-on: ubuntu-22.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Construction (site/ et releases publiées)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/build-site.sh _site
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,355 @@
+/* Couleurs reprises de l'application (src/index.css) et de son icône. */
+:root {
+  color-scheme: light dark;
+  --background: oklch(0.97 0.006 255);
+  --surface: oklch(1 0 0);
+  --foreground: oklch(0.21 0.025 262);
+  --muted: oklch(0.48 0.02 262);
+  --border: oklch(0.9 0.01 262);
+  --primary: oklch(0.5 0.16 262);
+  --primary-hover: oklch(0.44 0.16 262);
+  --primary-foreground: oklch(0.99 0 0);
+  --accent: oklch(0.955 0.022 262);
+  --accent-foreground: oklch(0.42 0.15 262);
+  --court: #3e7d57;
+  --radius: 0.75rem;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.55;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.14 0.015 262);
+    --surface: oklch(0.19 0.02 262);
+    --foreground: oklch(0.95 0.008 255);
+    --muted: oklch(0.72 0.02 262);
+    --border: oklch(0.3 0.03 262);
+    --primary: oklch(0.68 0.15 262);
+    --primary-hover: oklch(0.74 0.14 262);
+    --primary-foreground: oklch(0.16 0.04 262);
+    --accent: oklch(0.27 0.045 262);
+    --accent-foreground: oklch(0.9 0.06 262);
+    --court: #7fc49a;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+main {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+a {
+  color: var(--primary);
+  text-underline-offset: 0.15em;
+}
+
+a:hover {
+  color: var(--primary-hover);
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+h2 {
+  font-size: 1.5rem;
+  margin: 0 0 1rem;
+  letter-spacing: -0.01em;
+}
+
+section {
+  margin: 3.5rem 0;
+  scroll-margin-top: 1.5rem;
+}
+
+code {
+  font-size: 0.9em;
+}
+
+/* En-tête */
+
+.hero {
+  text-align: center;
+  padding: 4.5rem 0 1rem;
+}
+
+.logo {
+  border-radius: 22%;
+  box-shadow: 0 8px 24px oklch(0.3 0.08 262 / 0.25);
+}
+
+h1 {
+  font-size: clamp(2.5rem, 6vw, 3.25rem);
+  margin: 1rem 0 0.5rem;
+  letter-spacing: -0.02em;
+}
+
+.lead {
+  font-size: 1.2rem;
+  max-width: 36rem;
+  margin: 0 auto;
+  text-wrap: balance;
+}
+
+.points {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 1.25rem 0 0;
+  color: var(--muted);
+}
+
+.points li::before {
+  content: "✓ ";
+  color: var(--court);
+  font-weight: 700;
+}
+
+.cta {
+  margin-top: 2.25rem;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.9rem 2rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 1.15rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 4px 14px oklch(0.5 0.16 262 / 0.3);
+}
+
+.button:hover {
+  background: var(--primary-hover);
+  color: var(--primary-foreground);
+}
+
+.detail {
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Premier lancement */
+
+.notice {
+  background: var(--accent);
+  border-radius: var(--radius);
+  padding: 1.5rem 1.75rem;
+}
+
+.notice h2 {
+  font-size: 1.2rem;
+  color: var(--accent-foreground);
+}
+
+.notice p,
+.notice ul {
+  margin: 0.6rem 0 0;
+}
+
+.notice li + li {
+  margin-top: 0.35rem;
+}
+
+/* Tableau des versions */
+
+.table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.85rem 1rem;
+}
+
+thead th {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+
+tbody tr + tr {
+  border-top: 1px solid var(--border);
+}
+
+.release {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: none;
+}
+
+.release:hover {
+  text-decoration: underline;
+}
+
+.date,
+.size {
+  display: block;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.size {
+  display: inline;
+  margin-left: 0.4rem;
+}
+
+.badge {
+  display: inline-block;
+  margin-top: 0.35rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--court);
+  color: var(--surface);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+tr.latest {
+  background: var(--accent);
+}
+
+.files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.files li + li {
+  margin-top: 0.3rem;
+}
+
+.files a {
+  font-weight: 600;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-top: 0.9rem;
+}
+
+/* Sur téléphone : une carte par version. */
+@media (max-width: 40rem) {
+  thead {
+    display: none;
+  }
+
+  table,
+  tbody,
+  tr,
+  th,
+  td {
+    display: block;
+  }
+
+  td {
+    display: grid;
+    grid-template-columns: 6rem 1fr;
+    padding-top: 0.25rem;
+  }
+
+  td::before {
+    content: attr(data-system);
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  tbody tr {
+    padding-bottom: 0.75rem;
+  }
+}
+
+/* Nouveautés */
+
+details {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  scroll-margin-top: 1.5rem;
+}
+
+details + details {
+  margin-top: 0.75rem;
+}
+
+summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  cursor: pointer;
+}
+
+summary .version {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+summary .date {
+  display: inline;
+}
+
+.notes {
+  padding: 0 1.5rem 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.notes h3 {
+  font-size: 1rem;
+  margin: 1.5rem 0 0.5rem;
+  color: var(--accent-foreground);
+}
+
+.notes p,
+.notes ul {
+  margin: 0.6rem 0;
+}
+
+.notes li + li {
+  margin-top: 0.35rem;
+}
+
+footer {
+  text-align: center;
+  padding: 2rem 1rem 3rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.footer-link {
+  color: inherit;
+}
