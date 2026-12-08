@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kairos — planning des cours collectifs de tennis</title>
+    <meta
+      name="description"
+      content="Kairos construit le planning des cours collectifs d'un club de tennis. Téléchargement gratuit pour macOS, Windows et Linux."
+    />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header class="hero">
+        <img class="logo" src="favicon.svg" alt="" width="88" height="88" />
+        <h1>Kairos</h1>
+        <p class="lead">
+          Le planning des cours collectifs du club de tennis : les élèves en groupes, les groupes
+          avec un moniteur et un court, chaque semaine de la saison, imprimé en PDF.
+        </p>
+        <ul class="points">
+          <li>Gratuit, en français</li>
+          <li>Fonctionne sans internet</li>
+          <li>Vos données restent sur votre ordinateur</li>
+        </ul>
+
+        <div class="cta">
+          <a
+            id="download"
+            class="button"
+            href="https://github.com/Florian-Piault/lamorlaye-planning-club/releases/latest"
+          >
+            Télécharger Kairos
+          </a>
+          <p id="download-detail" class="detail">Pour macOS, Windows et Linux.</p>
+          <p class="detail"><a href="#versions">Autre système ou autre version</a></p>
+        </div>
+      </header>
+
+      <section class="notice" aria-labelledby="first-launch">
+        <h2 id="first-launch">Au premier lancement</h2>
+        <p>
+          Votre ordinateur peut afficher une alerte (« développeur non identifié » sur Mac,
+          « Windows a protégé votre ordinateur » sur PC) : Kairos n'est pas signé par un éditeur
+          payant, mais il est sans danger.
+        </p>
+        <ul>
+          <li>
+            <strong>Mac</strong> : ouvrez le fichier <code>.dmg</code> et glissez Kairos dans
+            Applications. Lancez-le une fois, fermez l'alerte, puis ouvrez
+            <em>Réglages Système › Confidentialité et sécurité</em> et cliquez sur
+            <em>Ouvrir quand même</em>.
+          </li>
+          <li>
+            <strong>Windows</strong> : dans la fenêtre bleue, cliquez sur <em>Informations
+            complémentaires</em>, puis sur <em>Exécuter quand même</em>.
+          </li>
+        </ul>
+        <p>
+          <a href="https://github.com/Florian-Piault/lamorlaye-planning-club/blob/main/docs/INSTALLATION.md"
+            >Notice d'installation détaillée</a
+          >
+          ·
+          <a
+            href="https://github.com/Florian-Piault/lamorlaye-planning-club/blob/main/docs/DEMARRAGE-RAPIDE.md"
+            >Guide de démarrage rapide</a
+          >
+        </p>
+      </section>
+
+      <section id="versions" aria-labelledby="versions-title">
+        <h2 id="versions-title">Toutes les versions</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Version</th>
+                <th scope="col">macOS</th>
+                <th scope="col">Windows</th>
+                <th scope="col">Linux</th>
+              </tr>
+            </thead>
+            <tbody id="matrix">
+              <tr>
+                <td colspan="4">
+                  <a href="https://github.com/Florian-Piault/lamorlaye-planning-club/releases"
+                    >Voir les versions sur GitHub</a
+                  >
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="hint">
+          <strong>Mac</strong> : « Apple Silicon » pour les Mac à puce M1 et suivants (menu Apple ›
+          À propos de ce Mac). <strong>Windows</strong> : « Installateur » convient à tous ;
+          « MSI » sert aux parcs informatiques gérés. <strong>Linux</strong> : « AppImage »
+          fonctionne partout, « .deb » sur Debian et Ubuntu.
+        </p>
+      </section>
+
+      <section id="nouveautes" aria-labelledby="changelog-title">
+        <h2 id="changelog-title">Nouveautés</h2>
+        <div id="changelog">
+          <p>
+            <a href="https://github.com/Florian-Piault/lamorlaye-planning-club/releases"
+              >Voir les notes de version sur GitHub</a
+            >
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <a class="footer-link" href="https://github.com/Florian-Piault/lamorlaye-planning-club">Code source sur GitHub</a>
+    </footer>
+  </body>
+</html>
