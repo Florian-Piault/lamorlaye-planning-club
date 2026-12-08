@@ -5,20 +5,18 @@
  * - téléphone : au moins un des deux, celui de l'élève **ou** celui du
  *   responsable légal ; les listes affichent celui de l'élève, sinon celui du
  *   responsable suivi de « (resp.) » ;
- * - niveau proposé depuis le premier groupe coché, tant que l'utilisatrice ne
- *   l'a pas choisi (même modèle que les initiales suggérées) ;
+ * - niveau proposé depuis le premier groupe coché, sinon d'après l'âge et la
+ *   tranche des niveaux (L33), tant que l'utilisatrice ne l'a pas choisi (même
+ *   modèle que les initiales suggérées) ;
  * - « Créer « Léa Martin » » depuis la recherche de la fiche groupe : prénom
  *   et nom découpés dans le texte saisi ;
- * - sexe, catégorie et durée payée (v1.3) : facultatifs ; la catégorie est
+ * - catégorie et durée payée (v1.3) : facultatives ; la catégorie est
  *   proposée d'après la date de naissance (moins de 18 ans au début de la
  *   saison : Enfant), tant qu'elle n'a pas été choisie.
  */
-import type { PaidDuration, StudentCategory, StudentSex } from "@/db/schema";
-import { isMinor } from "./groups";
+import type { PaidDuration, StudentCategory } from "@/db/schema";
+import { isInAgeRange, isMinor } from "./groups";
 import { isValidDate } from "./time";
-
-/** Libellés du sexe (glossaire §2). */
-export const SEX_LABELS: Record<StudentSex, string> = { F: "Fille", M: "Garçon" };
 
 /** Libellés de la catégorie (glossaire §2). */
 export const CATEGORY_LABELS: Record<StudentCategory, string> = {
@@ -137,6 +135,53 @@ export function suggestLevel(
     if (levelId) return levelId;
   }
   return null;
+}
+
+/** Niveau du référentiel, avec sa tranche d'âge facultative (§3.5 bis). */
+export interface LevelChoice {
+  id: string;
+  active: boolean;
+  minAge: number | null;
+  maxAge: number | null;
+}
+
+/**
+ * Niveau proposé d'après l'âge au début de la saison : le seul niveau actif
+ * dont la tranche contient cet âge ; `null` si aucun ou plusieurs conviennent
+ * (le niveau dépend alors du jeu de l'élève), sans date de naissance valide,
+ * ou si aucun niveau n'a de tranche.
+ */
+export function suggestLevelByAge(
+  birthDate: string | null | undefined,
+  seasonStartDate: string,
+  levels: readonly LevelChoice[],
+): string | null {
+  if (!birthDate || !isValidDate(birthDate)) return null;
+  const matches = levels.filter(
+    (l) =>
+      l.active &&
+      (l.minAge !== null || l.maxAge !== null) &&
+      isInAgeRange(l, birthDate, seasonStartDate),
+  );
+  return matches.length === 1 ? (matches[0]?.id ?? null) : null;
+}
+
+/**
+ * Niveau proposé dans la fiche élève, tant qu'il n'a pas été choisi (§3.5) :
+ * celui du premier groupe coché qui en a un, s'il est encore actif ; sans
+ * groupe coché, celui que l'âge désigne (`suggestLevelByAge`). "" sinon.
+ */
+export function proposeLevel(
+  groupIds: readonly string[],
+  groups: readonly { id: string; levelId: string | null }[],
+  levels: readonly LevelChoice[],
+  birth?: { birthDate: string | null | undefined; seasonStartDate: string },
+): string {
+  if (groupIds.length > 0) {
+    const id = suggestLevel(groupIds, groups);
+    return id && levels.some((l) => l.id === id && l.active) ? id : "";
+  }
+  return (birth && suggestLevelByAge(birth.birthDate, birth.seasonStartDate, levels)) ?? "";
 }
 
 /**

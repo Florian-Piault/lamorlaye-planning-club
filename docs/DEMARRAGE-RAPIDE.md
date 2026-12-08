@@ -9,7 +9,7 @@ Le menu de gauche donne accès aux écrans : **Planning**, **Heures**, **Le club
 À la première ouverture, l'application montre par où commencer ; rien n'est à fermer ni à régler, le guidage s'efface de lui-même.
 
 - **Avant de construire le planning** : tant qu'il manque un court, un moniteur ou un groupe, l'écran Planning affiche cet accueil à la place de la grille. Il rappelle que le planning place des cours sur les courts du club, chacun avec un moniteur et un groupe d'élèves, liste les étapes dans l'ordre avec leur coche, et propose un seul bouton : celui de l'étape suivante.
-- **Pastilles des onglets du club** : les onglets **Saison**, **Courts**, **Moniteurs**, **Groupes** et **Élèves** portent leur numéro d'étape. Une coche remplace le numéro quand l'étape est faite (au moins une fiche saisie dans la saison) ; l'étape suivante est en couleur. **Niveaux** et **Fermetures** n'ont pas de pastille : ils sont facultatifs et peuvent attendre.
+- **Pastilles des onglets du club** : les onglets **Saison**, **Courts**, **Moniteurs**, **Élèves** et **Groupes** portent leur numéro d'étape, dans l'ordre de travail du club : d'abord les élèves, puis les groupes qu'on forme avec eux. Une coche remplace le numéro quand l'étape est faite (au moins une fiche saisie dans la saison) ; l'étape suivante est en couleur. **Niveaux** et **Fermetures** n'ont pas de pastille : ils sont facultatifs et peuvent attendre.
 - **Étape suivante** : la première fois qu'une étape est franchie (saison créée, premier court, premier moniteur…), la confirmation en bas à droite propose **Étape suivante : …**, qui ouvre l'écran suivant. Après la création d'un groupe, la confirmation garde **Ajouter des élèves**, qui mène à sa fiche ; l'étape suivante est proposée juste après. Un cours ponctuel d'une semaine précise compte comme premier cours.
 - **Fin du guidage** : une fois le premier cours placé, accueil et pastilles disparaissent. Quand plusieurs étapes sont faites d'un coup (sauvegarde restaurée, saison dupliquée), aucune confirmation d'étape ne s'affiche ; un import d'élèves, qui ne fait que l'étape Élèves, est confirmé comme une saisie. Rien n'est proposé pendant qu'une fenêtre est ouverte (« Enregistrer et ajouter un autre »), pour ne pas perdre la saisie.
 
@@ -19,24 +19,29 @@ Le menu de gauche donne accès aux écrans : **Planning**, **Heures**, **Le club
 
 1. Saisissez le **nom** (ex. « 2026-2027 »), les **dates de début et de fin** (ex. 01/09/2026 → 30/06/2027).
 2. Réglez les **heures affichées** dans le planning (8h00 – 22h00 par défaut) et les **jours affichés** (décochez le dimanche si le club ne donne pas cours ce jour-là).
-3. Cliquez sur **Créer la saison** : « Saison « 2026-2027 » créée » s'affiche, avec **Étape suivante : Courts**.
+3. Facultatif : **Courts réservés aux cours** (au-delà, chaque cours concerné est signalé) et **Taille des groupes : enfants / adultes** (4 et 6 par défaut), le nombre d'élèves visé quand Kairos compose les groupes.
+4. Cliquez sur **Créer la saison** : « Saison « 2026-2027 » créée » s'affiche, avec **Étape suivante : Courts**.
 
 Une seule saison est **en cours** à la fois. Les saisons **terminées** restent consultables, en **consultation seulement** : choisissez-les dans le sélecteur de saison (en haut de l'écran, ou dans la barre d'outils du planning) ; la saison montrée est marquée **Affichée**.
 
 ## 2. Saisir le club
 
-Suivez les onglets de **Le club** dans l'ordre des pastilles :
+Suivez les onglets de **Le club** dans l'ordre des pastilles : Courts, Moniteurs, Élèves, puis Groupes, qu'on forme avec les élèves saisis. Une exception, par choix : l'onglet **Niveaux**, facultatif et sans pastille, se règle avant de composer les groupes, d'où sa place ci-dessous entre Élèves et Groupes.
 
 1. **Courts** : nom, couvert ou extérieur. L'ordre d'affichage dans le planning se règle en faisant glisser les courts dans la liste. Un nom déjà pris est signalé.
 2. **Moniteurs** : prénom, nom, coordonnées. Une **couleur** libre de la palette est attribuée automatiquement (modifiable), ainsi que les **initiales** affichées sur chaque cours ; si elles sont déjà prises, une autre proposition s'applique en un clic.
-   - Dans la fiche du moniteur, section **Disponible chaque semaine**, saisissez ses **horaires de disponibilité** : faites glisser dans la frise d'un jour, ou cliquez une case pour pré-remplir le formulaire « Jour / De / À ». Chaque changement peut être annulé depuis la confirmation. Ces horaires servent aux avertissements et aux zones rayées du planning.
+   - Dans la fiche du moniteur, section **Disponible chaque semaine**, saisissez ses **horaires de disponibilité** : faites glisser dans la frise d'un jour, ou cliquez une case pour pré-remplir le formulaire « Jour / De / À ». Chaque changement peut être annulé depuis la confirmation. Ces horaires servent aux avertissements et aux zones rayées du planning, et Kairos s'en sert quand il compose les groupes et propose des créneaux.
    - Ajoutez ses **indisponibilités** (congé, tournoi…) au fil de la saison.
-3. **Niveaux** (facultatif) : la liste est pré-remplie avec les niveaux du club (Baby tennis, Mini tennis, Initiation, Perfectionnement, Entraînement) ; ajoutez, renommez ou réordonnez si besoin.
-4. **Groupes** : nom, niveau, tranche d'âge et nombre d'élèves au maximum, tous deux facultatifs (sans maximum, le groupe n'est jamais signalé trop plein). Après la création, on reste sur la liste pour enchaîner les groupes ; **Ajouter des élèves** ouvre la fiche du groupe. Dans **Élèves du groupe**, tapez un nom dans « Ajouter un élève » : **Entrée** ajoute l'élève trouvé (↑ / ↓ pour choisir), le champ se vide et garde le curseur ; si l'élève n'existe pas, **Créer « Prénom Nom »** ouvre sa fiche, groupe déjà coché. Les alertes (groupe trop plein, âge hors tranche, élèves hors disponibilités) s'affichent aussitôt. Les élèves disponibles pour tous les cours du groupe sont proposés en premier ; les autres portent le badge « hors disponibilités », qui dit en bulle quel cours coince, et peuvent quand même être ajoutés.
-5. **Élèves** : prénom, nom, téléphone de l'élève **ou** du responsable légal (un seul suffit), date de naissance, niveau (proposé depuis le premier groupe coché), classement FFT, responsable légal pour les mineurs, groupes (avec leur tranche d'âge et la mention « hors tranche »). **Enregistrer et ajouter un autre** enchaîne les fiches d'un même groupe en gardant les groupes cochés et le niveau. Un élève déjà inscrit est signalé : **Ouvrir sa fiche** (cette saison) ou **Reprendre ses coordonnées** (saison passée). Rien n'est bloqué : de vrais homonymes s'enregistrent quand même.
+3. **Élèves** : prénom, nom, téléphone de l'élève **ou** du responsable légal (un seul suffit), date de naissance, **catégorie** (Enfant ou Adulte, proposée d'après la date de naissance), **durée payée** (1h ou 1h30), niveau, classement FFT, responsable légal pour les mineurs. Le niveau est proposé depuis le premier groupe coché ; sans groupe coché, d'après l'âge quand un seul niveau a une tranche qui convient. Si l'âge sort de la tranche du niveau choisi, un avertissement le signale sans bloquer. Tant que la saison n'a aucun groupe, la fiche le rappelle à la place de la liste des groupes ; ensuite, les groupes s'y cochent (avec leur tranche d'âge et la mention « hors tranche »). **Enregistrer et ajouter un autre** enchaîne les fiches en gardant les groupes cochés et le niveau choisi. Un élève déjà inscrit est signalé : **Ouvrir sa fiche** (cette saison) ou **Reprendre ses coordonnées** (saison passée). Rien n'est bloqué : de vrais homonymes s'enregistrent quand même.
    - Section **Disponible chaque semaine** (facultative) : notez quand l'élève peut venir, avec la même frise et le même formulaire « Jour / De / À » que pour les moniteurs. Les horaires s'enregistrent avec la fiche ; **Effacer tous les horaires** remet l'élève disponible partout, et les boutons **Défaire la modification** / **Refaire la modification** de la section corrigent une erreur tant que la fiche est ouverte. **Un élève sans horaire est considéré disponible partout** (« Aucun horaire : considéré disponible partout. ») : contrairement à un moniteur, il ne déclenche aucun avertissement. Vous pouvez donc saisir les disponibilités petit à petit.
    - **Saisir les disponibilités en série** : dans l'onglet Élèves, cochez **Disponibilités non renseignées** (et choisissez un **Groupe** pour traiter un groupe à la fois), puis lancez la série. Elle montre un élève à la fois, avec ses groupes et « Élève 4 / 23 ». **Enregistrer et suivant** (**Ctrl/⌘ Entrée**) passe au suivant, **Passer** le laisse pour plus tard, **Terminer** s'arrête en gardant ce qui est enregistré. Pratique au téléphone, sans souris.
    - Pour éviter la saisie à la main : **Importer ou coller une liste** (onglet Élèves ou fiche groupe) accepte un fichier Excel ou texte, ou un tableau **collé depuis Excel**, avec ou sans ligne d'en-têtes. L'assistant fait choisir les colonnes, montre un aperçu (lignes en erreur, doublons, élèves hors tranche) ; l'import entier peut être annulé.
+4. **Niveaux** (facultatif, onglet sans pastille) : la liste est pré-remplie avec les niveaux du club (Baby tennis, Mini tennis, Initiation, Perfectionnement, Entraînement) ; ajoutez, renommez ou réordonnez si besoin. Donnez à chaque niveau sa **tranche d'âge** (« Baby tennis · 3–4 ans ») **avant de composer les groupes** : elle propose le niveau des élèves, pré-remplit la tranche des groupes et écarte de la composition un élève dont l'âge n'y tombe pas. Sans tranche, un niveau accepte tous les âges.
+5. **Groupes** : formez-les à partir des élèves saisis.
+   - **Composer les groupes** : en tête de l'onglet, l'encart « N élèves sans groupe » ouvre la fenêtre **Composer les groupes**. Kairos y **propose** des groupes pour les élèves qui n'en ont pas encore ; les groupes existants ne bougent pas. Les élèves d'un groupe ont le même niveau, la même durée payée et la même catégorie, un âge dans la tranche du niveau et un créneau commun, dans leurs horaires et ceux d'au moins un moniteur. Kairos vise la **taille des groupes** de la saison (4 enfants, 6 adultes) et forme un groupe dès 2 élèves (« Incomplet : 2 / 4 »). Les élèves sans horaire complètent les groupes, avec la mention « disponibilités non renseignées ».
+   - **Relire et retoucher** : chaque groupe proposé a sa carte, avec un nom modifiable (« Mini tennis · mercredi 14:00 »), son niveau, sa tranche, sa durée, son créneau commun et ses élèves. **Déplacer vers…** puis **Déplacer** change un élève de groupe, ou le met en « Non placé » ; décochez **Créer** pour écarter un groupe. Les **Élèves non placés** sont listés en bas avec leur raison (« Niveau non renseigné », « Aucun créneau possible »…) : complétez leur fiche, ou placez-les vous-même dans un groupe proposé.
+   - **Créer N groupes** crée en une fois les groupes cochés, avec leur niveau, leurs élèves, la tranche du niveau et un maximum égal à la taille visée. Rien n'est créé avant ce clic. La confirmation « N groupes créés » propose **Placer les cours** (§ 3). Des élèves ajoutés plus tard se composent de la même façon.
+   - **À la main** : **Nouveau groupe** demande un nom, un niveau, une tranche d'âge (pré-remplie avec celle du niveau) et un nombre d'élèves au maximum, facultatif (sans maximum, le groupe n'est jamais signalé trop plein). **Ajouter des élèves** ouvre la fiche du groupe. Dans **Élèves du groupe**, tapez un nom dans « Ajouter un élève » : **Entrée** ajoute l'élève trouvé (↑ / ↓ pour choisir), le champ se vide et garde le curseur ; si l'élève n'existe pas, **Créer « Prénom Nom »** ouvre sa fiche, groupe déjà coché. Les alertes (groupe trop plein, âge hors tranche, élèves hors disponibilités, durée différente) s'affichent aussitôt. Les élèves disponibles pour tous les cours du groupe sont proposés en premier ; les autres portent le badge « hors disponibilités », qui dit en bulle quel cours coince, et peuvent quand même être ajoutés.
 6. **Fermetures** (facultatif) : vacances scolaires et jours fériés. **Vacances et jours fériés…** propose les vacances de la **zone B** et les jours fériés de la saison ; cochez celles à retenir (un jour férié compris dans une période cochée n'est pas proposé à part).
 
 Une fiche utilisée (un moniteur qui a des cours, par exemple) ne se supprime pas par erreur : l'application propose de l'**archiver**. Fermer une fenêtre dont la saisie a changé demande « Abandonner les modifications ? », avec **Continuer la saisie** par défaut.
@@ -44,6 +49,17 @@ Une fiche utilisée (un moniteur qui a des cours, par exemple) ne se supprime pa
 ## 3. Construire le planning habituel
 
 **Planning**, mode **Planning habituel** (bandeau bleu, « Vos changements valent pour toutes les semaines de la saison ») : les cours créés ici se répètent toutes les semaines.
+
+### Placer les cours des groupes
+
+Une fois les groupes formés, Kairos propose une première version du planning :
+
+- **Proposer pour les groupes sans cours** (bandeau bleu du planning habituel, ou **Placer les cours** après **Créer N groupes**) : une proposition par groupe sans cours (jour, heure, court, moniteur), à la durée payée par ses élèves. Les groupes les plus contraints sont servis d'abord ; chaque proposition retenue occupe son court, son moniteur et ses élèves pour les suivantes, sans dépasser les **courts réservés aux cours** de la saison.
+  - **Accepter** crée le cours ; pour le retirer, **Annuler cette action** dans la confirmation, ou **Annuler** dans la barre d'outils. **Écarter** ne crée rien.
+  - **Non placés** donne la raison des groupes restés sans proposition, et nomme les élèves indisponibles sur le créneau proposé à leur groupe. Placez ces groupes à la main, ou complétez les horaires et rouvrez la fenêtre.
+- **Proposer des créneaux** (page d'un groupe, ou menu **Filtres** avec un groupe choisi) : les 10 meilleurs créneaux pour un seul groupe ; en choisir un ouvre **Nouveau cours** pré-rempli.
+
+Rien n'est créé sans vous, et tout se retouche ensuite à la main, comme ci-dessous.
 
 ### Le mode d'emploi intégré
 
@@ -115,7 +131,7 @@ Prenez l'habitude d'exporter une sauvegarde chaque semaine, et avant toute mise 
 
 ## 7. Préparer la saison suivante
 
-**Le club › Saison › Nouvelle saison** : choisissez **Dupliquer la saison** pour reprendre les courts, les moniteurs et leurs horaires de disponibilité, les groupes et leurs élèves (avec leurs horaires de disponibilité), ainsi que le planning habituel. Les changements d'une semaine précise, les indisponibilités et les fermetures ne sont pas repris : relancez **Vacances et jours fériés…** pour la nouvelle saison. L'ancienne saison devient **Terminée**, en consultation seulement.
+**Le club › Saison › Nouvelle saison** : choisissez **Dupliquer la saison** pour reprendre les réglages (courts réservés aux cours, taille des groupes), les courts, les moniteurs et leurs horaires de disponibilité, les groupes et leurs élèves (avec leurs horaires de disponibilité), ainsi que le planning habituel. Les changements d'une semaine précise, les indisponibilités et les fermetures ne sont pas repris : relancez **Vacances et jours fériés…** pour la nouvelle saison. L'ancienne saison devient **Terminée**, en consultation seulement.
 
 ## 8. Données personnelles (RGPD)
 
@@ -142,7 +158,7 @@ Les touches sont annoncées à l'écran selon le système : **⌘**, **⌥**, **
 
 | À l'écran | Ce que c'est |
 |---|---|
-| Le club | Les fiches de la saison : saison, courts, moniteurs, niveaux, groupes, élèves, fermetures. |
+| Le club | Les fiches de la saison : saison, courts, moniteurs, élèves, groupes, niveaux, fermetures. |
 | En cours / Terminée / Affichée | La saison où l'on travaille ; une saison passée, en consultation seulement ; celle que montrent les écrans. |
 | Planning habituel | Les cours qui se répètent chaque semaine de la saison. |
 | Une semaine précise | Une semaine du calendrier, nommée par sa date ; les changements n'y valent que pour elle. |
@@ -152,5 +168,8 @@ Les touches sont annoncées à l'écran selon le système : **⌘**, **⌥**, **
 | Horaire de disponibilité | Un horaire hebdomadaire où un moniteur peut donner cours, ou un élève venir au club (« créneau » reste réservé aux cours). Sans horaire, un moniteur n'est disponible nulle part, un élève partout. |
 | Hors disponibilités | Un cours placé en dehors des horaires d'un moniteur, ou de ceux d'élèves de son groupe (un seul avertissement par cours pour les élèves, avec leurs noms). |
 | Élèves du groupe, Nombre d'élèves | La liste des inscrits d'un groupe et leur nombre, comparé au maximum. |
+| Taille des groupes | Le nombre d'élèves visé par groupe quand Kairos compose les groupes (4 enfants, 6 adultes par défaut), réglé dans la fiche de la saison. |
+| Composer les groupes, Élèves non placés | La proposition de groupes pour les élèves sans groupe, à relire et retoucher avant **Créer N groupes** ; les élèves qu'elle n'a pas placés, avec leur raison. |
+| Placer les cours, Proposer pour les groupes sans cours | Une proposition de cours pour chaque groupe qui n'en a pas, à accepter ou écarter ligne par ligne ; « Non placés » liste les groupes restés sans proposition. |
 | Heures affichées | Les heures de début et de fin de la grille du planning. |
 | Période de fermeture | Des dates sans cours réguliers (vacances, jours fériés). |

@@ -4,17 +4,17 @@ import { createSeason, fixToday, seedPlanning } from "./support/planning";
 import { visit } from "./support/screens";
 
 /**
- * Contrôles de durée et répartition des groupes (lot L25, docs/SPECS.md §8) :
- * parmi les élèves à ajouter, celui dont la durée payée diffère de la durée
- * des cours du groupe porte le badge « durée différente », avec en bulle la
- * durée du cours ; l'ajout reste possible et le membre est signalé dans la
- * zone de messages de « Élèves du groupe ». Une ligne sous le titre donne la
- * répartition filles/garçons et enfants/adultes (valeurs renseignées seules).
+ * Contrôles de durée des groupes (lot L25, docs/SPECS.md §8) : parmi les
+ * élèves à ajouter, celui dont la durée payée diffère de la durée des cours du
+ * groupe porte le badge « durée différente », avec en bulle la durée du
+ * cours ; l'ajout reste possible et le membre est signalé dans la zone de
+ * messages de « Élèves du groupe ». La ligne de répartition sous ce titre
+ * (« 2 filles, 1 garçon · 3 enfants ») est retirée avec le champ Sexe (L31).
  *
  * « Une heure » a un cours d'1h le mercredi à 14h00 ; « Sans cours » n'en a
  * pas. Tous les élèves s'appellent « Test » : la recherche « test » les
- * propose tous, par ordre alphabétique. Sexe, catégorie et durée payée sont
- * posés par `seedPlanning({ studentDetails })`.
+ * propose tous, par ordre alphabétique. Catégorie et durée payée sont posées
+ * par `seedPlanning({ studentDetails })`.
  */
 const club: SeedPlanning = {
   courts: [{ name: "Court 1", kind: "indoor" }],
@@ -43,10 +43,10 @@ const club: SeedPlanning = {
     },
   ],
   studentDetails: {
-    Aaron: { sex: "M", category: "child", paidMinutes: 60 },
-    Béa: { sex: "F", category: "child" },
+    Aaron: { category: "child", paidMinutes: 60 },
+    Béa: { category: "child" },
     // Alice a payé 1h30 : hors durée dans « Une heure ».
-    Alice: { sex: "F", category: "adult", paidMinutes: 90 },
+    Alice: { category: "adult", paidMinutes: 90 },
     Bruno: { paidMinutes: 60 },
     // Chloé n'a aucune durée payée : jamais signalée.
   },
@@ -61,21 +61,27 @@ async function openGroup(page: Page, name: string) {
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
 }
 
+/** Plus de ligne de répartition sous « Élèves du groupe » (L31), quels que soient les membres. */
+async function expectNoBreakdown(page: Page) {
+  await expect(page.getByTestId("group-breakdown")).toHaveCount(0);
+  await expect(page.getByText(/\b\d+ (filles?|garçons?|enfants?|adultes?)\b/)).toHaveCount(0);
+}
+
 function search(page: Page) {
   return page.getByLabel("Ajouter un élève (nom, prénom, téléphone)", { exact: true });
 }
 
-test.describe("composition d'un groupe selon la durée payée, et répartition", () => {
+test.describe("composition d'un groupe selon la durée payée", () => {
   test("sur un groupe au cours d'1h, le candidat payé 1h30 porte le badge ; une fois ajouté, il est signalé dans « Élèves du groupe »", async ({
     page,
   }) => {
     await openGroup(page, "Une heure");
     const alerts = page.getByRole("list", { name: "Alertes" });
-    const breakdown = page.getByTestId("group-breakdown");
     const members = page.getByRole("table", { name: "Élèves du groupe" });
     await expect(alerts).toBeEmpty();
     // Aaron (1h, comme le cours) et Béa (sans durée) ne sont pas signalés.
-    await expect(breakdown).toHaveText("1 fille, 1 garçon · 2 enfants");
+    await expect(page.getByTestId("group-size")).toHaveText("2 / 8");
+    await expectNoBreakdown(page);
 
     await search(page).fill("test");
     const options = page.getByRole("listbox", { name: "Élèves trouvés" }).getByRole("option");
@@ -116,7 +122,7 @@ test.describe("composition d'un groupe selon la durée payée, et répartition",
     await expect(alerts).toHaveText(
       "1 élève à durée différente des cours (1h) : Alice Test (1h30)",
     );
-    await expect(breakdown).toHaveText("2 filles, 1 garçon · 2 enfants, 1 adulte");
+    await expectNoBreakdown(page);
     const after = [await importButton.boundingBox(), await removeAaron.boundingBox()];
     expect(before.every((box) => box !== null)).toBe(true);
     expect(after.map((box) => box?.y)).toEqual(before.map((box) => box?.y));
@@ -125,17 +131,15 @@ test.describe("composition d'un groupe selon la durée payée, et répartition",
     await page.getByRole("button", { name: "Retirer Test Alice du groupe" }).click();
     await expect(members.getByRole("row", { name: /Test Alice/ })).toHaveCount(0);
     await expect(alerts).toBeEmpty();
-    await expect(breakdown).toHaveText("1 fille, 1 garçon · 2 enfants");
   });
 
-  test("sur un groupe sans cours, aucun candidat ne porte le badge ; la répartition reste vide sans valeur renseignée", async ({
+  test("sur un groupe sans cours, aucun candidat ne porte le badge ; aucune ligne de répartition sous « Élèves du groupe »", async ({
     page,
   }) => {
     await openGroup(page, "Sans cours");
-    const breakdown = page.getByTestId("group-breakdown");
     const alerts = page.getByRole("list", { name: "Alertes" });
     await expect(page.getByTestId("group-size")).toHaveText("0 élève");
-    await expect(breakdown).toHaveText("");
+    await expectNoBreakdown(page);
 
     await search(page).fill("test");
     const options = page.getByRole("listbox", { name: "Élèves trouvés" }).getByRole("option");
@@ -149,19 +153,18 @@ test.describe("composition d'un groupe selon la durée payée, et répartition",
     await expect(page.getByTestId("duration-badge")).toHaveCount(0);
     await expect(options.nth(1)).toHaveAccessibleName("Test Alice");
 
-    // Chloé n'a ni sexe ni catégorie : la ligne reste vide, sans alerte.
+    // Chloé n'a pas de catégorie : sans alerte.
     await options.nth(4).click();
     await expect(page.getByTestId("group-size")).toHaveText("1 élève");
-    await expect(breakdown).toHaveText("");
     await expect(alerts).toBeEmpty();
 
-    // Alice, payée 1h30, entre sans alerte de durée : le groupe n'a pas de cours.
-    // La ligne de répartition apparaît à sa place réservée : le champ d'ajout ne bouge pas.
+    // Alice, payée 1h30, adulte, entre sans alerte de durée : le groupe n'a pas de cours.
+    // Aucune ligne de répartition n'apparaît : le champ d'ajout ne bouge pas.
     const before = await search(page).boundingBox();
     await search(page).fill("alice");
     await page.getByRole("option", { name: /^Test Alice/ }).click();
     await expect(page.getByTestId("group-size")).toHaveText("2 élèves");
-    await expect(breakdown).toHaveText("1 fille · 1 adulte");
+    await expectNoBreakdown(page);
     await expect(alerts).toBeEmpty();
     const after = await search(page).boundingBox();
     expect(before).not.toBeNull();

@@ -139,6 +139,18 @@ export function readLessons(page: Page, seasonName?: string): Promise<StoredLess
   );
 }
 
+export type StoredGroup = Awaited<
+  ReturnType<typeof import("../../src/test/e2e").readGroups>
+>[number];
+
+/** Groupes de la saison active relus en base, avec leur niveau, leur tranche et leurs élèves. */
+export function readGroups(page: Page): Promise<StoredGroup[]> {
+  return page.evaluate(async (path) => {
+    const tools = await import(/* @vite-ignore */ path);
+    return tools.readGroups();
+  }, E2E_MODULE);
+}
+
 /** Écritures directes dans une saison, hors interface : message de chaque refus (ou « ok »). */
 export function tryWritingSeason(page: Page, seasonName: string): Promise<string[]> {
   return page.evaluate(

@@ -169,7 +169,11 @@ export function StudentDialog({
                   onEditingChange({
                     mode: "create",
                     round: editing.round + 1,
-                    values: { ...emptyStudentValues, levelId: input.levelId ?? "" },
+                    // Niveau choisi : gardé. Sinon, reproposé depuis les groupes reportés
+                    // (pas celui que l'âge de l'élève précédent désignait, §3.5).
+                    values: levelChosen
+                      ? { ...emptyStudentValues, levelId: input.levelId ?? "" }
+                      : newStudentValues(groupIds, groups, levels),
                     groupIds,
                     levelChosen,
                   });

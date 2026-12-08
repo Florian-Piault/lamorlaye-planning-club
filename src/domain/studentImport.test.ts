@@ -21,7 +21,6 @@ import {
   parseCategory,
   parseImportDate,
   parsePaidMinutes,
-  parseSex,
   planImport,
   restoreMapping,
   toSavedMapping,
@@ -43,6 +42,9 @@ const HEADERS = [
   "Durée",
 ];
 
+/** Colonne « Sexe » de `HEADERS` : le champ est retiré (L31), elle n'est associée à rien. */
+const SEX_COLUMN = 10;
+
 /** Correspondance des colonnes de `HEADERS`, dans l'ordre. */
 const MAPPING: ColumnMapping = {
   lastName: 0,
@@ -55,7 +57,6 @@ const MAPPING: ColumnMapping = {
   guardianName: 7,
   guardianPhone: 8,
   groups: 9,
-  sex: 10,
   category: 11,
   paidMinutes: 12,
 };
@@ -75,7 +76,6 @@ function student(id: string, values: Partial<Student> = {}): Student {
     email: null,
     guardianName: null,
     guardianPhone: null,
-    sex: null,
     category: null,
     paidMinutes: null,
     createdAt: "2026-09-01T00:00:00.000Z",
@@ -102,8 +102,12 @@ const context: ImportContext = {
 
 const row = (line: number, cells: string[]): TableRow => ({ line, cells });
 
-/** Ligne complète et valide, modifiable champ par champ. */
-function line(line: number, values: Partial<Record<keyof ColumnMapping, string>> = {}): TableRow {
+/** Ligne complète et valide, modifiable champ par champ ; `sex` remplit la colonne « Sexe ». */
+function line(
+  line: number,
+  values: Partial<Record<keyof ColumnMapping, string>> = {},
+  sex = "",
+): TableRow {
   const base: Record<keyof ColumnMapping, string> = {
     lastName: "Éluard",
     firstName: "Zoé",
@@ -115,15 +119,17 @@ function line(line: number, values: Partial<Record<keyof ColumnMapping, string>>
     guardianName: "",
     guardianPhone: "",
     groups: "",
-    sex: "",
     category: "",
     paidMinutes: "",
     ...values,
   };
-  return row(
-    line,
-    (Object.keys(MAPPING) as (keyof ColumnMapping)[]).map((key) => base[key]),
-  );
+  const cells = HEADERS.map(() => "");
+  for (const key of Object.keys(MAPPING) as (keyof ColumnMapping)[]) {
+    const column = MAPPING[key];
+    if (column !== null) cells[column] = base[key];
+  }
+  cells[SEX_COLUMN] = sex;
+  return row(line, cells);
 }
 
 let counter = 0;
@@ -145,24 +151,32 @@ describe("correspondance des colonnes", () => {
     expect(guessMapping(["Colonne A"])).toEqual(emptyMapping());
   });
 
-  it("reconnaît les colonnes Sexe, Catégorie et Durée payée sous leurs noms usuels", () => {
+  it("reconnaît les colonnes Catégorie et Durée payée sous leurs noms usuels", () => {
     expect(guessMapping(["Nom", "Prénom", "Sexe", "Catégorie", "Durée"])).toMatchObject({
-      sex: 2,
       category: 3,
       paidMinutes: 4,
     });
     expect(guessMapping(["Genre", "Enfant/Adulte", "Durée payée"])).toMatchObject({
-      sex: 0,
       category: 1,
       paidMinutes: 2,
     });
-    expect(guessMapping(["F/G", "Formule"])).toMatchObject({ sex: 0, paidMinutes: 1 });
+    expect(guessMapping(["F/G", "Formule"])).toMatchObject({ paidMinutes: 1 });
     // « Durée du cours » désigne la durée, pas le groupe (synonyme « cours »).
     expect(guessMapping(["Durée du cours", "Groupe"])).toMatchObject({
       paidMinutes: 0,
       groups: 1,
     });
     expect(fieldLabel("paidMinutes")).toBe("Durée payée");
+  });
+
+  it("n'associe plus à aucun champ une colonne Sexe ou Genre (L31)", () => {
+    for (const header of ["Sexe", "Genre", "F/G", "Fille/Garçon"]) {
+      const mapping = guessMapping(["Nom", "Prénom", "Téléphone", header]);
+      expect(Object.values(mapping)).not.toContain(3);
+      expect(mapping).not.toHaveProperty("sex");
+    }
+    expect(guessMapping(HEADERS)).not.toHaveProperty("sex");
+    expect(Object.values(guessMapping(HEADERS))).not.toContain(SEX_COLUMN);
   });
 
   it("normalise les en-têtes", () => {
@@ -249,15 +263,6 @@ describe("valeurs", () => {
     expect(normalizePhone("611223344")).toBe("0611223344");
     expect(normalizePhone(" 06 11 22 33 44 ")).toBe("06 11 22 33 44");
     expect(normalizePhone("+33611223344")).toBe("+33611223344");
-  });
-
-  it("reconnaît le sexe sans tenir compte de la casse ni des accents", () => {
-    for (const value of ["F", "f", "fille", "Fille", " FILLE "]) expect(parseSex(value)).toBe("F");
-    for (const value of ["M", "G", "g", "Garçon", "garcon", "GARÇON"]) {
-      expect(parseSex(value)).toBe("M");
-    }
-    expect(parseSex("X")).toBeNull();
-    expect(parseSex("Fi")).toBeNull();
   });
 
   it("reconnaît la catégorie enfant ou adulte", () => {
@@ -378,12 +383,12 @@ describe("planImport", () => {
     expect(plan.unknownLevels).toEqual(["Expert"]);
   });
 
-  it("importe sexe, catégorie et durée payée, et laisse vide une valeur inconnue", () => {
+  it("importe catégorie et durée payée, et laisse vide une valeur inconnue", () => {
     const plan = planImport(
       [
-        line(2, { sex: "Fille", category: "Adulte", paidMinutes: "1h30" }),
-        line(3, { firstName: "Tom", sex: "G", category: "enfant", paidMinutes: "60" }),
-        line(4, { firstName: "Max", sex: "?", category: "Ado", paidMinutes: "2h" }),
+        line(2, { category: "Adulte", paidMinutes: "1h30" }),
+        line(3, { firstName: "Tom", category: "enfant", paidMinutes: "60" }),
+        line(4, { firstName: "Max", category: "Ado", paidMinutes: "2h" }),
         line(5, { firstName: "Léo" }),
       ],
       context,
@@ -392,22 +397,42 @@ describe("planImport", () => {
     expect(plan.rows.map((r) => r.status)).toEqual(["create", "create", "create", "create"]);
     const fields = (i: number) => {
       const values = plan.rows[i]?.values;
-      return [values?.sex, values?.category, values?.paidMinutes];
+      return [values?.category, values?.paidMinutes];
     };
-    expect(fields(0)).toEqual(["F", "adult", 90]);
-    expect(fields(1)).toEqual(["M", "child", 60]);
-    expect(fields(2)).toEqual([null, null, null]);
-    expect(fields(3)).toEqual([null, null, null]);
+    expect(fields(0)).toEqual(["adult", 90]);
+    expect(fields(1)).toEqual(["child", 60]);
+    expect(fields(2)).toEqual([null, null]);
+    expect(fields(3)).toEqual([null, null]);
     expect(plan.rows[0]?.warnings).toEqual([]);
     expect(plan.rows[2]?.warnings).toEqual([
-      "Sexe inconnu « ? » : laissé vide.",
       "Catégorie inconnue « Ado » : laissée vide.",
       "Durée payée inconnue « 2h » : laissée vide.",
     ]);
     expect(plan.rows[3]?.warnings).toEqual([]);
   });
 
-  it("met à jour sexe, catégorie et durée payée d'un élève déjà enregistré", () => {
+  it("importe un fichier à colonne Sexe sans en tenir compte ni avertir (L31)", () => {
+    // Correspondance proposée d'après les en-têtes, dont « Sexe » : rien ne lui est associé.
+    const plan = planImport(
+      [
+        line(2, { category: "Enfant" }, "Fille"),
+        line(3, { firstName: "Tom" }, "G"),
+        line(4, { firstName: "Max" }, "?"),
+        line(5, { firstName: "Léo" }, "X"),
+      ],
+      context,
+      { ...options, mapping: guessMapping(HEADERS) },
+    );
+    expect(plan.rows.map((r) => r.status)).toEqual(["create", "create", "create", "create"]);
+    for (const r of plan.rows) {
+      expect(r.warnings).toEqual([]);
+      expect(r.errors).toEqual([]);
+      expect(r.values).not.toHaveProperty("sex");
+    }
+    expect(plan.rows[0]?.values?.category).toBe("child");
+  });
+
+  it("met à jour catégorie et durée payée d'un élève déjà enregistré", () => {
     const plan = planImport(
       [
         line(2, {
@@ -415,7 +440,6 @@ describe("planImport", () => {
           firstName: "Léa",
           birthDate: "05/01/2015",
           phone: "0611223344",
-          sex: "F",
           category: "Enfant",
           paidMinutes: "1 h 30",
         }),
@@ -425,7 +449,7 @@ describe("planImport", () => {
     );
     expect(plan.rows[0]).toMatchObject({
       status: "update",
-      changes: { sex: "F", category: "child", paidMinutes: 90 },
+      changes: { category: "child", paidMinutes: 90 },
     });
   });
 

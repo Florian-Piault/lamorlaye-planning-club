@@ -12,7 +12,7 @@
  * - Tranche d'âge : âge au début de la saison, comme la fiche groupe et les
  *   conflits.
  */
-import { ageOn, isInAgeRange } from "./groups";
+import { ageOn, describeAgeRange, isInAgeRange } from "./groups";
 import { suggestInitials } from "./initials";
 import { normalizeText } from "./search";
 import { formatDate } from "./time";
@@ -154,8 +154,8 @@ export function pastSeasonDuplicateMessage(existing: StudentCandidate): string {
 
 /**
  * Coordonnées reprises d'une fiche d'une saison passée (jamais les groupes).
- * Le sexe, stable, est repris ; ni la catégorie (qui change avec l'âge) ni la
- * durée payée (qui change selon la saison).
+ * Ni la catégorie (qui change avec l'âge) ni la durée payée (qui change selon
+ * la saison) ne sont reprises.
  */
 export interface ReusableDetails {
   phone: string | null;
@@ -165,7 +165,6 @@ export interface ReusableDetails {
   guardianPhone: string | null;
   levelId: string | null;
   fftRanking: string | null;
-  sex: string | null;
 }
 
 const REUSABLE_FIELDS = [
@@ -176,12 +175,11 @@ const REUSABLE_FIELDS = [
   "guardianPhone",
   "levelId",
   "fftRanking",
-  "sex",
 ] as const satisfies readonly (keyof ReusableDetails)[];
 
 /**
  * Valeurs de formulaire après « Reprendre ses coordonnées » : téléphone,
- * e-mail, naissance, responsable légal, niveau, classement et sexe de la fiche
+ * e-mail, naissance, responsable légal, niveau et classement de la fiche
  * source remplacent la saisie lorsqu'ils sont connus ; le reste est gardé.
  */
 export function reuseDetails<V extends Record<keyof ReusableDetails, string>>(
@@ -301,4 +299,32 @@ export function ageRangeWarning(
   const age = ageOn(student.birthDate as string, seasonStartDate);
   const who = student.firstName.trim() || "L'élève";
   return `${who} aura ${age} ans, ${group.name} est pour les ${ageRangeLabel(group)}`;
+}
+
+/**
+ * Tranche d'un niveau dans les listes, au texte de celle des groupes
+ * (`describeAgeRange` : « 3–4 ans », « 18 ans et plus », « jusqu'à 4 ans ») ;
+ * null sans tranche (pas de « Tous âges »).
+ */
+export function levelRangeLabel(level: AgeRange): string | null {
+  if (level.minAge === null && level.maxAge === null) return null;
+  return describeAgeRange(level.minAge, level.maxAge);
+}
+
+/** Libellé d'un niveau suivi de sa tranche, s'il en a une : « Baby tennis · 3–4 ans ». */
+export function levelChoiceLabel(level: AgeRange & { label: string }): string {
+  const range = levelRangeLabel(level);
+  return range ? `${level.label} · ${range}` : level.label;
+}
+
+/**
+ * Avertissement d'un niveau dont la tranche ne contient pas l'âge de l'élève,
+ * ou null (§3.5, §7) : « Léa aura 11 ans, Baby tennis est pour les 3–4 ans ».
+ */
+export function levelAgeWarning(
+  student: { firstName: string; birthDate: string | null | undefined },
+  level: AgeRange & { label: string },
+  seasonStartDate: string,
+): string | null {
+  return ageRangeWarning(student, { ...level, name: level.label }, seasonStartDate);
 }

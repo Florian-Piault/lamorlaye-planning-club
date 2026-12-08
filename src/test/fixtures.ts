@@ -21,6 +21,8 @@ export async function seedSeason(db: Db, name = "2026-2027") {
     displayEndTime: "22:00",
     displayedDays: [1, 2, 3, 4, 5, 6, 7],
     lessonCourtsMax: null,
+    childGroupSize: 4,
+    adultGroupSize: 6,
   });
 }
 
@@ -86,16 +88,15 @@ export async function seedFullSeason(db: Db, seasonId: string) {
     email: null,
     guardianName: "Marie Dupont",
     guardianPhone: "0698765432",
-    sex: null,
     category: null,
     paidMinutes: null,
     ...extra,
   });
-  // Léa : sexe, catégorie et durée payée renseignés (duplication, RGPD).
+  // Léa : catégorie et durée payée renseignées (duplication, RGPD).
   const lea = await createStudent(
     db,
     seasonId,
-    student("Léa", "2017-05-04", { sex: "F", category: "child", paidMinutes: 90 }),
+    student("Léa", "2017-05-04", { category: "child", paidMinutes: 90 }),
     [galaxie, ados],
   );
   const tom = await createStudent(db, seasonId, student("Tom", "2016-01-12"), [galaxie]);

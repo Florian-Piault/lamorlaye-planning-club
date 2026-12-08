@@ -1,0 +1,20 @@
+diff --git a/src/features/referentiels/groupes/GroupsTab.tsx b/src/features/referentiels/groupes/GroupsTab.tsx
+index 2e442b8..5195813 100644
+--- a/src/features/referentiels/groupes/GroupsTab.tsx
++++ b/src/features/referentiels/groupes/GroupsTab.tsx
+@@ -33,6 +33,7 @@ import { filterAndSort } from "@/domain/search";
+ import { useListState } from "@/hooks/useListState";
+ import { useLoader } from "@/hooks/useLoader";
+ import { cn } from "@/lib/utils";
++import { CompositionPrototype } from "@/features/composition-prototype/CompositionPrototype"; // PROTOTYPE
+ import { DeleteAction } from "../components/DeleteAction";
+ import { StatusBadge } from "../components/StatusBadge";
+ import { emptyGroupValues, GroupForm } from "./GroupForm";
+@@ -119,6 +120,7 @@ export function GroupsTab() {
+ 
+   return (
+     <section className="flex flex-col gap-4">
++      {!readOnly && <CompositionPrototype />} {/* PROTOTYPE */}
+       <div className="flex flex-wrap items-center justify-between gap-4">
+         <div className="flex flex-wrap items-center gap-4">
+           <SearchInput value={query} onChange={setQuery} label="Rechercher un groupe" />

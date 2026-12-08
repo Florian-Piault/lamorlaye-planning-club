@@ -59,10 +59,6 @@ export type ExceptionKind = (typeof exceptionKinds)[number];
 export const cancellationReasons = ["rain", "instructor_absent", "other"] as const;
 export type CancellationReason = (typeof cancellationReasons)[number];
 
-/** Sexe de l'élève : `F` (fille), `M` (garçon). */
-export const studentSexes = ["F", "M"] as const;
-export type StudentSex = (typeof studentSexes)[number];
-
 /** Catégorie de l'élève : enfant ou adulte. */
 export const studentCategories = ["child", "adult"] as const;
 export type StudentCategory = (typeof studentCategories)[number];
@@ -102,6 +98,13 @@ export const seasons = sqliteTable(
      * (un contrôle de table ferait recréer `seasons` par drizzle-kit).
      */
     lessonCourtsMax: integer(),
+    /**
+     * Taille des groupes d'enfants et d'adultes, visée par la composition des
+     * groupes (§3.1). Contrôle « de 1 à 99 » posé sur la colonne par la
+     * migration 0010, comme pour `lessonCourtsMax`.
+     */
+    childGroupSize: integer().notNull().default(4),
+    adultGroupSize: integer().notNull().default(6),
     ...timestamps,
   },
   (t) => [
@@ -209,6 +212,14 @@ export const levels = sqliteTable("levels", {
   label: text().notNull(),
   sortOrder: integer().notNull().default(0),
   active: flag().notNull().default(true),
+  /**
+   * Tranche d'âge du niveau (facultative), sur le modèle de celle du groupe.
+   * Contrôle « minimum ≤ maximum » posé sur la colonne `max_age` par la
+   * migration 0012 (un contrôle de table ferait recréer `levels`, dont groupes
+   * et élèves dépendent), comme pour `lessonCourtsMax`.
+   */
+  minAge: integer(),
+  maxAge: integer(),
   ...timestamps,
 });
 
@@ -265,8 +276,7 @@ export const students = sqliteTable(
     /** Responsable légal (élèves mineurs). */
     guardianName: text(),
     guardianPhone: text(),
-    /** Facultatifs (v1.3) : sexe, catégorie enfant/adulte et durée payée en minutes. */
-    sex: text({ enum: studentSexes }),
+    /** Facultatifs (v1.3) : catégorie enfant/adulte et durée payée en minutes. */
     category: text({ enum: studentCategories }),
     paidMinutes: integer().$type<PaidDuration>(),
     ...timestamps,
@@ -274,8 +284,7 @@ export const students = sqliteTable(
   (t) => [
     index("students_season_idx").on(t.seasonId),
     index("students_identity_idx").on(t.lastName, t.firstName, t.birthDate),
-    // Contrôles de colonne (ajoutés par `ALTER TABLE … ADD COLUMN`, migration 0007).
-    check("students_sex_check", inList("sex", studentSexes)),
+    // Contrôles de colonne (ajoutés par `ALTER TABLE … ADD COLUMN`, migration 0009).
     check("students_category_check", inList("category", studentCategories)),
     check("students_paid_minutes_check", sql.raw(`paid_minutes in (${paidDurations.join(", ")})`)),
   ],

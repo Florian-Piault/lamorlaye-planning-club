@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Lesson } from "@/db/schema";
 import type { ProposalStudent } from "@/domain/proposals";
 import {
+  groupsWithoutLesson,
   initialProposalDuration,
   NO_PROPOSAL_MESSAGES,
   type ProposalSource,
@@ -9,6 +10,8 @@ import {
   proposalSlotLabel,
   proposalSourceOn,
   proposalsFor,
+  proposalsForGroups,
+  UNPLACED_GROUP_MESSAGES,
   unavailableSummary,
 } from "./proposals";
 
@@ -122,6 +125,69 @@ describe("proposalSourceOn", () => {
     expect(starts([stopped, later], "2026-12-02")).not.toContain(14 * 60);
     // Avant la saison, la date est ramenée à son début : le cours arrêté fin octobre compte.
     expect(starts([stopped], "2026-07-14")).not.toContain(14 * 60);
+  });
+});
+
+describe("proposalsForGroups", () => {
+  /** Trois groupes : « avec cours » a déjà son cours du mercredi, « archivé » est inactif. */
+  const wednesday = [{ weekday: 3, startTime: "14:00", endTime: "16:00" }];
+  const base = source([
+    student("Léa", { availabilities: wednesday }),
+    student("Tom", { availabilities: wednesday }),
+    student("Zoé", { availabilities: wednesday }),
+  ]);
+  const club: ProposalSource = {
+    ...base,
+    refs: {
+      ...base.refs,
+      memberships: [
+        { groupId: "sans cours", studentId: "Léa" },
+        { groupId: "avec cours", studentId: "Tom" },
+        { groupId: "archivé", studentId: "Zoé" },
+      ],
+    },
+    lessons: [
+      {
+        weekday: 3,
+        startTime: "15:00",
+        durationMinutes: 60,
+        courtId: "c1",
+        instructorId: "m1",
+        groupId: "avec cours",
+      },
+    ],
+  };
+  const groups = [
+    { id: "archivé", name: "Archivé", active: false },
+    { id: "avec cours", name: "Avec cours", active: true },
+    { id: "sans cours", name: "Sans cours", active: true },
+  ];
+
+  it("ne traite que les groupes actifs sans cours au planning habituel", () => {
+    expect(groupsWithoutLesson(club, groups).map((g) => g.id)).toEqual(["sans cours"]);
+    const result = proposalsForGroups(club, groups);
+    // Le cours existant du mercredi 15h prend le seul court et le seul moniteur actifs.
+    expect(
+      result.placed.map((p) => [
+        p.groupId,
+        p.proposal.start,
+        p.proposal.courtId,
+        p.proposal.instructorId,
+      ]),
+    ).toEqual([["sans cours", 14 * 60, "c1", "m1"]]);
+    expect(result.unplacedGroups).toEqual([]);
+  });
+
+  it("met en non placé un groupe actif sans élève ni cours, avec sa raison", () => {
+    const result = proposalsForGroups(club, [
+      ...groups,
+      { id: "vide", name: "Vide", active: true },
+    ]);
+    expect(result.unplacedGroups).toEqual([{ groupId: "vide", reason: "no_students" }]);
+    expect(result.placed.map((p) => p.groupId)).toEqual(["sans cours"]);
+    expect(UNPLACED_GROUP_MESSAGES[result.unplacedGroups[0]?.reason ?? "no_instructor"]).toBe(
+      "Aucun élève dans le groupe : ajoutez ses élèves avant de placer son cours.",
+    );
   });
 });
 

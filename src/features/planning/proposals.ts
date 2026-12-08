@@ -5,6 +5,11 @@
  * celles du moteur ; ce module n'en fait que la présentation.
  */
 import type { Lesson, StudentCategory } from "@/db/schema";
+import {
+  type GlobalProposalResult,
+  proposeForGroups,
+  type UnplacedGroupReason,
+} from "@/domain/globalProposals";
 import type { LessonRecord } from "@/domain/occurrences";
 import {
   EVENING_START,
@@ -87,16 +92,9 @@ export function initialProposalDuration(source: ProposalSource, groupId: string)
   return proposalDuration(groupProposalStudents(source, groupId));
 }
 
-/** Propositions pour le groupe, à la durée choisie. */
-export function proposalsFor(
-  source: ProposalSource,
-  groupId: string,
-  durationMinutes: number,
-): ProposalResult {
-  return proposeSlots({
-    groupId,
-    students: groupProposalStudents(source, groupId),
-    durationMinutes,
+/** Données communes du moteur : courts et moniteurs actifs, cours, jours et amplitude. */
+function sharedInput(source: ProposalSource) {
+  return {
     courts: source.refs.courts.filter((c) => c.active),
     instructors: source.refs.instructors.filter((i) => i.active),
     lessons: source.lessons.map((lesson) => {
@@ -115,6 +113,51 @@ export function proposalsFor(
     dayStart: timeToMinutes(source.season.displayStartTime),
     dayEnd: timeToMinutes(source.season.displayEndTime),
     lessonCourtsMax: source.season.lessonCourtsMax,
+  };
+}
+
+/** Propositions pour le groupe, à la durée choisie. */
+export function proposalsFor(
+  source: ProposalSource,
+  groupId: string,
+  durationMinutes: number,
+): ProposalResult {
+  return proposeSlots({
+    ...sharedInput(source),
+    groupId,
+    students: groupProposalStudents(source, groupId),
+    durationMinutes,
+  });
+}
+
+/**
+ * Groupes actifs sans cours au planning habituel à sa date de référence (ceux
+ * qui portent « Aucun cours » dans la liste des groupes), dans l'ordre reçu.
+ */
+export function groupsWithoutLesson<G extends { id: string; active: boolean }>(
+  source: ProposalSource,
+  groups: readonly G[],
+): G[] {
+  const placed = new Set(source.lessons.map((l) => l.groupId));
+  return groups.filter((g) => g.active && !placed.has(g.id));
+}
+
+/**
+ * « Proposer pour les groupes sans cours » (§7 bis) : une proposition par
+ * groupe sans cours, du plus contraint au moins contraint ; l'ordre alphabétique
+ * départage les groupes également contraints.
+ */
+export function proposalsForGroups(
+  source: ProposalSource,
+  groups: readonly { id: string; name: string; active: boolean }[],
+): GlobalProposalResult {
+  return proposeForGroups({
+    ...sharedInput(source),
+    groups: groupsWithoutLesson(source, groups).map((g) => ({
+      groupId: g.id,
+      name: g.name,
+      students: groupProposalStudents(source, g.id),
+    })),
   });
 }
 
@@ -148,6 +191,12 @@ export const NO_PROPOSAL_MESSAGES: Record<NoProposalReason, string> = {
     "Aucun créneau ne convient : aucune disponibilité commune, aucun élève n'est disponible sur les jours et heures du planning.",
   no_free_court:
     "Aucun créneau ne convient : aucun court libre (courts occupés ou courts réservés aux cours atteints).",
+};
+
+/** Raison d'un groupe sans proposition, dans la section « Non placés ». */
+export const UNPLACED_GROUP_MESSAGES: Record<UnplacedGroupReason, string> = {
+  ...NO_PROPOSAL_MESSAGES,
+  no_students: "Aucun élève dans le groupe : ajoutez ses élèves avant de placer son cours.",
 };
 
 /** Créneaux prioritaires du groupe, en mots (description de la fenêtre). */

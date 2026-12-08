@@ -90,3 +90,16 @@ export function describeAgeRange(minAge: number | null, maxAge: number | null): 
   if (maxAge !== null) return `jusqu'à ${maxAge} ans`;
   return "Tous âges";
 }
+
+/**
+ * Tranche proposée à un groupe d'après son niveau (§3.4) : celle du niveau,
+ * vide sans niveau ou si le niveau n'en a pas. La fiche groupe l'applique
+ * tant que la tranche du groupe n'a pas été saisie.
+ */
+export function levelAgeRange(
+  levelId: string | null,
+  levels: readonly { id: string; minAge: number | null; maxAge: number | null }[],
+): Pick<GroupLimits, "minAge" | "maxAge"> {
+  const level = levelId ? levels.find((l) => l.id === levelId) : undefined;
+  return { minAge: level?.minAge ?? null, maxAge: level?.maxAge ?? null };
+}

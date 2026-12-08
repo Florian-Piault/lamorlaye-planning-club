@@ -6,7 +6,7 @@
  * vides convertis en `null`, nombres convertis.
  */
 import { z } from "zod";
-import { type PaidDuration, paidDurations, studentCategories, studentSexes } from "@/db/schema";
+import { type PaidDuration, paidDurations, studentCategories } from "@/db/schema";
 import { HEX_COLOR, normalizeColor } from "./colors";
 import { hasContactPhone, MISSING_PHONE_MESSAGE } from "./students";
 import { isValidDate, isValidTime } from "./time";
@@ -54,6 +54,14 @@ const optionalInteger = (min: number, max: number, message: string) =>
     .refine((v) => v === "" || (/^\d+$/.test(v) && Number(v) >= min && Number(v) <= max), message)
     .transform((v) => (v === "" ? null : Number(v)));
 
+/** Entier obligatoire saisi dans un champ texte. */
+const requiredInteger = (min: number, max: number, message: string) =>
+  z
+    .string()
+    .trim()
+    .refine((v) => /^\d+$/.test(v) && Number(v) >= min && Number(v) <= max, message)
+    .transform(Number);
+
 const optionalId = z.string().transform((v) => (v === "" ? null : v));
 
 /** Choix facultatif d'une liste (`""` : non renseigné, enregistré `null`). */
@@ -65,6 +73,9 @@ const optionalChoice = <const T extends readonly [string, ...string[]]>(
     .string()
     .refine((v) => v === "" || values.includes(v), message)
     .transform((v) => (v === "" ? null : (v as T[number])));
+
+/** Court : il remplace l'aide « De 1 à 99. » sous un champ étroit, sur une ligne. */
+const GROUP_SIZE_MESSAGE = "Entre 1 et 99 élèves.";
 
 export const seasonSchema = z
   .object({
@@ -79,6 +90,9 @@ export const seasonSchema = z
       .transform((days) => [...new Set(days)].sort((a, b) => a - b)),
     /** Courts réservés aux cours (§3.1) : vide = pas de contrôle. */
     lessonCourtsMax: optionalInteger(1, 99, "Nombre de courts invalide (de 1 à 99)."),
+    /** Taille des groupes (§3.1), visée par la composition : obligatoire. */
+    childGroupSize: requiredInteger(1, 99, GROUP_SIZE_MESSAGE),
+    adultGroupSize: requiredInteger(1, 99, GROUP_SIZE_MESSAGE),
   })
   .superRefine((value, ctx) => {
     if (value.startDate > value.endDate) {
@@ -120,30 +134,45 @@ export const instructorSchema = z.object({
   active: z.boolean(),
 });
 
-export const levelSchema = z.object({
-  label: requiredText("Le libellé est obligatoire."),
-  active: z.boolean(),
-});
+/** Tranche d'âge facultative (groupe, niveau). */
+const ageRange = {
+  minAge: optionalInteger(0, 99, "Âge invalide."),
+  maxAge: optionalInteger(0, 99, "Âge invalide."),
+};
+
+/** Le maximum d'une tranche ne précède pas son minimum (même contrôle en base). */
+function checkAgeRange(
+  value: { minAge: number | null; maxAge: number | null },
+  ctx: z.RefinementCtx,
+) {
+  if (value.minAge !== null && value.maxAge !== null && value.minAge > value.maxAge) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["maxAge"],
+      message: "L'âge maximum doit être supérieur à l'âge minimum.",
+    });
+  }
+}
+
+/** Niveau (§3.5 bis) : libellé obligatoire, tranche d'âge facultative. */
+export const levelSchema = z
+  .object({
+    label: requiredText("Le libellé est obligatoire."),
+    ...ageRange,
+    active: z.boolean(),
+  })
+  .superRefine(checkAgeRange);
 
 export const groupSchema = z
   .object({
     name: requiredText("Le nom du groupe est obligatoire."),
     levelId: optionalId,
-    minAge: optionalInteger(0, 99, "Âge invalide."),
-    maxAge: optionalInteger(0, 99, "Âge invalide."),
+    ...ageRange,
     /** Facultatif : vide = pas de limite. */
     maxSize: optionalInteger(1, 99, "Nombre d'élèves invalide."),
     active: z.boolean(),
   })
-  .superRefine((value, ctx) => {
-    if (value.minAge !== null && value.maxAge !== null && value.minAge > value.maxAge) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["maxAge"],
-        message: "L'âge maximum doit être supérieur à l'âge minimum.",
-      });
-    }
-  });
+  .superRefine(checkAgeRange);
 
 /**
  * Fiche élève (§3.5) : nom et prénom obligatoires ; au moins un téléphone,
@@ -160,7 +189,6 @@ export const studentSchema = z
     email: optionalEmail,
     guardianName: optionalText,
     guardianPhone: optionalPhone,
-    sex: optionalChoice(studentSexes, "Sexe invalide."),
     category: optionalChoice(studentCategories, "Catégorie invalide."),
     paidMinutes: z
       .string()

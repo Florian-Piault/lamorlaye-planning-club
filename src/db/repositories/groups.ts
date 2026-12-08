@@ -41,9 +41,14 @@ export async function getGroup(db: Db, id: string): Promise<Group | undefined> {
   return db.query.groups.findFirst({ where: eq(groups.id, id) });
 }
 
+/** Insertion d'un groupe, à exécuter seule ou dans une transaction (`db.batch`). */
+export function insertGroup(db: Db, id: string, seasonId: string, input: GroupInput) {
+  return db.insert(groups).values({ id, seasonId, ...input });
+}
+
 export async function createGroup(db: Db, seasonId: string, input: GroupInput): Promise<string> {
   const id = crypto.randomUUID();
-  await db.insert(groups).values({ id, seasonId, ...input });
+  await insertGroup(db, id, seasonId, input);
   return id;
 }
 
@@ -98,9 +103,14 @@ export async function listMemberships(
     .where(eq(groups.seasonId, seasonId));
 }
 
+/** Inscription d'un élève dans un groupe (sans effet s'il en fait déjà partie), à exécuter seule ou dans une transaction. */
+export function insertGroupMember(db: Db, groupId: string, studentId: string) {
+  return db.insert(groupStudents).values({ groupId, studentId }).onConflictDoNothing();
+}
+
 /** Ajoute un élève au groupe (sans effet s'il en fait déjà partie). */
 export async function addGroupMember(db: Db, groupId: string, studentId: string): Promise<void> {
-  await db.insert(groupStudents).values({ groupId, studentId }).onConflictDoNothing();
+  await insertGroupMember(db, groupId, studentId);
 }
 
 export async function removeGroupMember(db: Db, groupId: string, studentId: string): Promise<void> {

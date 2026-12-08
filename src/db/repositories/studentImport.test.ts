@@ -231,7 +231,6 @@ describe("import d'élèves en base", () => {
       email: null,
       guardianName: null,
       guardianPhone: null,
-      sex: null,
       category: null,
       paidMinutes: null,
     });

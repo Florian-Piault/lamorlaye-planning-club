@@ -1,12 +1,11 @@
 /**
  * Aide à la composition d'un groupe (docs/SPECS.md §8) : compatibilité des
  * élèves avec les cours du groupe dans le planning habituel, à sa date de
- * référence (disponibilités et, v1.3, durée payée), et répartition du groupe.
+ * référence (disponibilités et, v1.3, durée payée).
  * Les règles (`incompatibleLessons`, `mismatchedDurationLessons`) sont celles
  * du domaine ; ce module n'en fait que la présentation (ordre des candidats,
- * bulle, alerte, ligne de répartition).
+ * bulle, alerte).
  */
-import type { StudentCategory, StudentSex } from "@/db/schema";
 import {
   incompatibleLessons,
   mismatchedDurationLessons,
@@ -176,55 +175,4 @@ export function mismatchedDurationMembersMessage(
     .join(", ");
   const count = concerned.length === 1 ? "1 élève" : `${concerned.length} élèves`;
   return `${count} à durée différente des cours (${durationsOf(lessons)}) : ${names}`;
-}
-
-// ---------------------------------------------------------------------------
-// Répartition (v1.3)
-// ---------------------------------------------------------------------------
-
-/** « 1 fille », « 3 filles » ; rien pour zéro. */
-function counted(count: number, singular: string, plural: string): string | null {
-  if (count === 0) return null;
-  return `${count} ${count === 1 ? singular : plural}`;
-}
-
-interface MemberProfile {
-  sex: StudentSex | null;
-  category: StudentCategory | null;
-}
-
-/**
- * Ligne de répartition du groupe : « 2 filles, 1 garçon · 3 enfants ». Seules
- * les valeurs renseignées comptent ; chaîne vide si aucune ne l'est.
- */
-export function compositionBreakdown(members: readonly MemberProfile[]): string {
-  const count = (keep: (member: MemberProfile) => boolean) => members.filter(keep).length;
-  const sexes = [
-    counted(
-      count((m) => m.sex === "F"),
-      "fille",
-      "filles",
-    ),
-    counted(
-      count((m) => m.sex === "M"),
-      "garçon",
-      "garçons",
-    ),
-  ];
-  const categories = [
-    counted(
-      count((m) => m.category === "child"),
-      "enfant",
-      "enfants",
-    ),
-    counted(
-      count((m) => m.category === "adult"),
-      "adulte",
-      "adultes",
-    ),
-  ];
-  return [sexes, categories]
-    .map((part) => part.filter((text) => text !== null).join(", "))
-    .filter((part) => part !== "")
-    .join(" · ");
 }

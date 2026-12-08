@@ -29,9 +29,9 @@ describe("état des étapes du guidage", () => {
     const path: [Partial<SeasonCounts>, string | null, boolean][] = [
       [{}, "courts", false],
       [{ courts: 2 }, "moniteurs", false],
-      [{ courts: 2, instructors: 1 }, "groupes", false],
-      [{ courts: 2, instructors: 1, groups: 3 }, "eleves", true],
-      [{ courts: 2, instructors: 1, groups: 3, students: 12 }, "planning", true],
+      [{ courts: 2, instructors: 1 }, "eleves", false],
+      [{ courts: 2, instructors: 1, students: 12 }, "groupes", false],
+      [{ courts: 2, instructors: 1, students: 12, groups: 3 }, "planning", true],
       [{ courts: 2, instructors: 1, groups: 3, students: 12, lessons: 1 }, null, true],
     ];
     for (const [counts, next, ready] of path) {
@@ -48,7 +48,7 @@ describe("état des étapes du guidage", () => {
 
   it("l'étape suivante est la première non faite, même dans le désordre", () => {
     const g = guidanceOf("s1", { ...none, groups: 1, students: 4 });
-    expect(done(g)).toEqual(["saison", "groupes", "eleves"]);
+    expect(done(g)).toEqual(["saison", "eleves", "groupes"]);
     expect(g.next).toBe("courts");
     expect(g.planningReady).toBe(false);
   });
@@ -61,7 +61,7 @@ describe("état des étapes du guidage", () => {
   });
 
   it("les étapes du club s'arrêtent avant le planning", () => {
-    expect(CLUB_STEPS).toEqual(["saison", "courts", "moniteurs", "groupes", "eleves"]);
+    expect(CLUB_STEPS).toEqual(["saison", "courts", "moniteurs", "eleves", "groupes"]);
   });
 
   it("compare deux états", () => {
@@ -77,22 +77,45 @@ describe("étape franchie (toast de première fois)", () => {
   const at = (counts: Partial<SeasonCounts>, seasonId: string | null = "s1") =>
     guidanceOf(seasonId, { ...none, ...counts });
 
-  it("annonce chaque étape franchie, de la base vide aux élèves", () => {
+  it("annonce chaque étape franchie, de la base vide aux groupes", () => {
     const states = [
       guidanceOf(null, null),
       at({}),
       at({ courts: 1 }),
       at({ courts: 1, instructors: 1 }),
-      at({ courts: 1, instructors: 1, groups: 1 }),
-      at({ courts: 1, instructors: 1, groups: 1, students: 1 }),
+      at({ courts: 1, instructors: 1, students: 1 }),
+      at({ courts: 1, instructors: 1, students: 1, groups: 1 }),
     ];
     const crossed = states.slice(1).map((after, i) => crossedStep(states[i] ?? null, after));
-    expect(crossed).toEqual(["saison", "courts", "moniteurs", "groupes", "eleves"]);
+    expect(crossed).toEqual(["saison", "courts", "moniteurs", "eleves", "groupes"]);
+    // Étape suivante proposée par le toast : Moniteurs, puis Élèves, puis Groupes.
+    expect(states.slice(3).map((g) => g.next)).toEqual(["eleves", "groupes", "planning"]);
+  });
+
+  it("un import d'élèves seul fait l'étape Élèves et annonce « Étape suivante : Groupes »", () => {
+    // Import de 40 élèves d'un coup, courts et moniteurs déjà saisis.
+    const before = at({ courts: 2, instructors: 3 });
+    const after = at({ courts: 2, instructors: 3, students: 40 });
+    // Élèves est l'étape 4, la suivante après Moniteurs (avant L32 : Groupes).
+    expect(before.next).toBe("eleves");
+    expect(after.steps.find((s) => s.key === "eleves")?.number).toBe(4);
+    expect(crossedStep(before, after)).toBe("eleves");
+    expect(after.next).toBe("groupes");
+    expect(nextStepLabel(after.next ?? "planning")).toBe("Étape suivante : Groupes");
+  });
+
+  it("l'étape Groupes est faite dès un groupe, à la main comme par une composition", () => {
+    const before = at({ courts: 1, instructors: 1, students: 9 });
+    // Composition validée : plusieurs groupes créés d'un coup, une seule étape franchie.
+    const after = at({ courts: 1, instructors: 1, students: 9, groups: 2 });
+    expect(crossedStep(before, after)).toBe("groupes");
+    expect(after.next).toBe("planning");
+    expect(after.planningReady).toBe(true);
   });
 
   it("n'annonce pas le premier cours : le guidage disparaît", () => {
-    const before = at({ courts: 1, instructors: 1, groups: 1, students: 1 });
-    const after = at({ courts: 1, instructors: 1, groups: 1, students: 1, lessons: 1 });
+    const before = at({ courts: 1, instructors: 1, students: 1, groups: 1 });
+    const after = at({ courts: 1, instructors: 1, students: 1, groups: 1, lessons: 1 });
     expect(crossedStep(before, after)).toBeNull();
     expect(after.complete).toBe(true);
   });

@@ -44,7 +44,7 @@ test.describe("guidage de la première utilisation", () => {
     // Accueil à la place de l'état vide : étapes dans l'ordre, un seul bouton.
     await expect(welcome(page)).toBeVisible();
     const steps = welcome(page).getByRole("list", { name: "Étapes" }).getByRole("listitem");
-    const labels = ["Saison", "Courts", "Moniteurs", "Groupes", "Élèves"];
+    const labels = ["Saison", "Courts", "Moniteurs", "Élèves", "Groupes"];
     await expect(steps).toHaveCount(labels.length);
     for (const [i, label] of labels.entries()) {
       await expect(steps.nth(i).getByText(label, { exact: true })).toBeVisible();
@@ -61,7 +61,8 @@ test.describe("guidage de la première utilisation", () => {
 
     // Pastilles d'étape : Saison en couleur, rien sur Niveaux et Fermetures.
     await expectMark(tab(page, "Saison"), "Étape 1, la suivante");
-    await expectMark(tab(page, "Élèves"), "Étape 5");
+    await expectMark(tab(page, "Élèves"), "Étape 4");
+    await expectMark(tab(page, "Groupes"), "Étape 5");
     await expect(tab(page, "Niveaux").getByTestId("step-mark")).toHaveCount(0);
     await expect(tab(page, "Fermetures").getByTestId("step-mark")).toHaveCount(0);
 
@@ -96,28 +97,38 @@ test.describe("guidage de la première utilisation", () => {
     await instructor.getByLabel("Nom", { exact: true }).fill("Martin");
     await instructor.getByRole("button", { name: "Créer le moniteur" }).click();
     await expect(toast(page)).toContainText("Premier moniteur ajouté");
+    await nextStep(page, "Élèves", "/referentiels/eleves");
+
+    // 4. Élèves (L32 : avant les groupes) : sans groupe dans la saison, la fiche
+    // dit où les groupes se composent, à la place de la liste à cocher.
+    await page.getByRole("button", { name: "Nouvel élève" }).click();
+    const student = page.getByRole("dialog", { name: "Nouvel élève" });
+    await expect(
+      student.getByText(
+        "Aucun groupe pour l'instant : ils se composent depuis l'onglet Groupes, une fois les élèves saisis.",
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await student.getByLabel("Prénom", { exact: true }).fill("Léa");
+    await student.getByLabel("Nom", { exact: true }).fill("Petit");
+    await student.getByLabel("Téléphone", { exact: true }).fill("0611223344");
+    await student.getByRole("button", { name: "Créer l'élève" }).click();
+    await expect(toast(page)).toContainText("Léa Petit ajouté(e)");
+    await expectMark(tab(page, "Élèves"), "Étape 4, faite");
+    await expectMark(tab(page, "Groupes"), "Étape 5, la suivante");
     await nextStep(page, "Groupes", "/referentiels/groupes");
 
-    // 4. Groupes : le toast garde « Ajouter des élèves », qui mène à l'étape suivante.
+    // 5. Groupes : le toast garde « Ajouter des élèves » ; la suite vient après son action.
     await page.getByRole("button", { name: "Nouveau groupe" }).click();
     const group = page.getByRole("dialog", { name: "Nouveau groupe" });
     await group.getByLabel("Nom", { exact: true }).fill("Galaxie vert");
     await group.getByLabel("Élèves au maximum", { exact: true }).fill("8");
     await group.getByRole("button", { name: "Créer le groupe" }).click();
     await expect(toast(page)).toContainText("Groupe « Galaxie vert » créé");
-    await expectMark(tab(page, "Élèves"), "Étape 5, la suivante");
+    await expectMark(tab(page, "Groupes"), "Étape 5, faite");
     await toast(page).getByRole("button", { name: "Ajouter des élèves" }).click();
-
-    // 5. Élèves, depuis la fiche du groupe.
     const search = page.getByLabel("Ajouter un élève (nom, prénom, téléphone)", { exact: true });
     await expect(search).toBeFocused();
-    await search.fill("Léa Petit");
-    await page.getByRole("option", { name: "Créer « Léa Petit »" }).click();
-    const student = page.getByRole("dialog", { name: "Nouvel élève" });
-    await student.getByLabel("Téléphone", { exact: true }).fill("0611223344");
-    await student.getByRole("button", { name: "Créer l'élève" }).click();
-    await expect(toast(page)).toContainText("Léa Petit ajouté(e)");
-    await expectMark(tab(page, "Élèves"), "Étape 5, faite");
     await nextStep(page, "Planning", "/planning");
 
     // Planning : plus d'accueil, l'astuce « aucun cours placé » prend le relais.
@@ -180,6 +191,62 @@ test.describe("guidage de la première utilisation", () => {
     await page.waitForTimeout(500);
     await expect(page.getByRole("button", { name: /^Étape suivante/ })).toHaveCount(0);
     await expect(student).toBeVisible();
+  });
+
+  test("fiche élève sans groupe dans la saison : phrase d'attente, puis la liste", async ({
+    page,
+  }) => {
+    await createSeason(page);
+    await seedPlanning(page, {
+      ...demoClub,
+      groups: [],
+      lessons: [],
+      studentsWithoutGroup: ["Léa"],
+    });
+    const waiting =
+      "Aucun groupe pour l'instant : ils se composent depuis l'onglet Groupes, une fois les élèves saisis.";
+
+    // Onglets du club dans l'ordre de travail : les élèves, puis les groupes.
+    await page.goto("/#/referentiels/eleves");
+    // (le texte d'un onglet à pastille porte aussi son numéro et sa description).
+    await expect(tabs(page).getByRole("link")).toHaveText([
+      /^Saison/,
+      /^Courts/,
+      /^Moniteurs/,
+      /^Élèves/,
+      /^Groupes/,
+      "Niveaux",
+      "Fermetures",
+    ]);
+    await expectMark(tab(page, "Élèves"), "Étape 4, faite");
+    await expectMark(tab(page, "Groupes"), "Étape 5, la suivante");
+
+    // Aucun groupe : la phrase d'attente remplace la liste à cocher.
+    await page.getByRole("button", { name: "Nouvel élève" }).click();
+    let student = page.getByRole("dialog", { name: "Nouvel élève" });
+    await expect(student.getByText(waiting, { exact: true })).toBeVisible();
+    const groupsField = student.getByRole("group", { name: "Groupes" });
+    await expect(groupsField).toBeVisible();
+    await expect(groupsField.getByRole("checkbox")).toHaveCount(0);
+    await student.getByRole("button", { name: "Annuler" }).click();
+    await expect(student).toBeHidden();
+
+    // Un groupe créé : la liste revient.
+    await tab(page, "Groupes").click();
+    await expect(page).toHaveURL(/#\/referentiels\/groupes$/);
+    await expect(tab(page, "Groupes")).toHaveAttribute("aria-current", "page");
+    await page.getByRole("button", { name: "Nouveau groupe" }).click();
+    const group = page.getByRole("dialog", { name: "Nouveau groupe" });
+    await group.getByLabel("Nom", { exact: true }).fill("Galaxie vert");
+    await group.getByRole("button", { name: "Créer le groupe" }).click();
+    await expect(group).toBeHidden();
+    await tab(page, "Élèves").click();
+    await expect(page).toHaveURL(/#\/referentiels\/eleves$/);
+    await expect(tab(page, "Élèves")).toHaveAttribute("aria-current", "page");
+    await page.getByRole("button", { name: "Nouvel élève" }).click();
+    student = page.getByRole("dialog", { name: "Nouvel élève" });
+    await expect(student.getByRole("checkbox", { name: /^Galaxie vert/ })).toBeVisible();
+    await expect(student.getByText(waiting, { exact: true })).toHaveCount(0);
   });
 
   test("données saisies d'un coup : ni toast d'étape ni pastille", async ({ page }) => {

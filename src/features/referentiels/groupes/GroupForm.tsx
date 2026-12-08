@@ -10,6 +10,7 @@ import { Checkbox, Input, Select } from "@/components/ui/input";
 import type { Group, Level } from "@/db/schema";
 import { type GroupFormValues, type GroupInput, groupSchema, validate } from "@/domain/validation";
 import { errorMessage } from "@/hooks/useLoader";
+import { isAgeRangeEntered, withLevel } from "./ageRange";
 
 export const emptyGroupValues: GroupFormValues = {
   name: "",
@@ -42,7 +43,8 @@ interface GroupFormProps {
 }
 
 /**
- * Fiche groupe (§3.4) : nom, niveau, tranche d'âge et effectif maximum. La
+ * Fiche groupe (§3.4) : nom, niveau, tranche d'âge et effectif maximum. Tant
+ * que la tranche n'a pas été saisie, elle suit celle du niveau choisi. La
  * confirmation de l'enregistrement est un toast, émis par l'écran appelant.
  */
 export function GroupForm({
@@ -54,12 +56,23 @@ export function GroupForm({
   readOnly = false,
 }: GroupFormProps) {
   const [values, setValues] = useState(initialValues);
+  // Tranche proposée depuis le niveau tant qu'elle n'a pas été saisie (comme le niveau de l'élève).
+  const [rangeChosen, setRangeChosen] = useState(() => isAgeRangeEntered(initialValues));
   const { errors, setErrors, error, setError, changed } = useFormErrors<GroupFormValues>();
   useDirtyGuard(!sameValues(values, initialValues));
   const cancel = useGuardedCancel(onCancel);
   const set = (patch: Partial<GroupFormValues>) => {
     changed(patch);
     setValues((v) => ({ ...v, ...patch }));
+  };
+
+  const chooseLevel = (levelId: string) => {
+    const { minAge, maxAge } = withLevel(values, levelId, rangeChosen, levels);
+    set({ levelId, minAge, maxAge });
+  };
+  const setAge = (patch: Pick<Partial<GroupFormValues>, "minAge" | "maxAge">) => {
+    setRangeChosen(true);
+    set(patch);
   };
 
   // Niveaux proposés : les actifs, plus le niveau actuel s'il est archivé.
@@ -88,11 +101,7 @@ export function GroupForm({
         </Field>
         <Field label="Niveau" error={errors.levelId}>
           {(props) => (
-            <Select
-              {...props}
-              value={values.levelId}
-              onChange={(e) => set({ levelId: e.target.value })}
-            >
+            <Select {...props} value={values.levelId} onChange={(e) => chooseLevel(e.target.value)}>
               <option value="">— Aucun —</option>
               {options.map((level) => (
                 <option key={level.id} value={level.id}>
@@ -109,7 +118,7 @@ export function GroupForm({
                 {...props}
                 inputMode="numeric"
                 value={values.minAge}
-                onChange={(e) => set({ minAge: e.target.value })}
+                onChange={(e) => setAge({ minAge: e.target.value })}
               />
             )}
           </Field>
@@ -119,7 +128,7 @@ export function GroupForm({
                 {...props}
                 inputMode="numeric"
                 value={values.maxAge}
-                onChange={(e) => set({ maxAge: e.target.value })}
+                onChange={(e) => setAge({ maxAge: e.target.value })}
               />
             )}
           </Field>

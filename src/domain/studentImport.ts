@@ -26,7 +26,6 @@ import {
   paidDurations,
   type Student,
   type StudentCategory,
-  type StudentSex,
 } from "@/db/schema";
 import { type Command, type CommandContext, defaultCommandContext } from "./commands";
 import { ageRangeWarning, nameKey } from "./duplicates";
@@ -45,7 +44,6 @@ export type ImportFieldKey =
   | "firstName"
   | "phone"
   | "birthDate"
-  | "sex"
   | "category"
   | "level"
   | "paidMinutes"
@@ -113,12 +111,6 @@ export const IMPORT_FIELDS: readonly ImportField[] = [
       "nee le",
       "ddn",
     ],
-  },
-  {
-    key: "sex",
-    label: "Sexe",
-    required: false,
-    synonyms: ["sexe", "genre", "f g", "f m", "fille garcon", "sexe f g", "sexe f m"],
   },
   {
     key: "category",
@@ -398,27 +390,10 @@ export function normalizePhone(value: string): string {
 /** Valeur d'une cellule comparée sans casse, accents, espaces ni ponctuation. */
 const compact = (value: string) => normalizeText(value).replace(/[^a-z0-9]/g, "");
 
-const SEX_VALUES: Readonly<Record<string, StudentSex>> = {
-  f: "F",
-  fille: "F",
-  feminin: "F",
-  femme: "F",
-  m: "M",
-  g: "M",
-  garcon: "M",
-  masculin: "M",
-  homme: "M",
-};
-
 const CATEGORY_VALUES: Readonly<Record<string, StudentCategory>> = {
   enfant: "child",
   adulte: "adult",
 };
-
-/** Sexe d'une cellule : « F », « Fille » → `F` ; « M », « G », « Garçon » → `M` ; sinon `null`. */
-export function parseSex(value: string): StudentSex | null {
-  return SEX_VALUES[compact(value)] ?? null;
-}
 
 /** Catégorie d'une cellule : « Enfant » → `child`, « Adulte » → `adult` ; sinon `null`. */
 export function parseCategory(value: string): StudentCategory | null {
@@ -535,7 +510,6 @@ const STUDENT_FIELDS = [
   "email",
   "guardianName",
   "guardianPhone",
-  "sex",
   "category",
   "paidMinutes",
 ] as const satisfies readonly (keyof StudentValues)[];
@@ -550,7 +524,6 @@ const SCHEMA_FIELD_LABELS: Record<(typeof STUDENT_FIELDS)[number], string> = {
   email: "E-mail",
   guardianName: "Responsable légal",
   guardianPhone: "Téléphone du responsable",
-  sex: "Sexe",
   category: "Catégorie",
   paidMinutes: "Durée payée",
 };
@@ -563,7 +536,6 @@ const UPDATABLE_FIELDS = [
   "email",
   "guardianName",
   "guardianPhone",
-  "sex",
   "category",
   "paidMinutes",
 ] as const;
@@ -576,7 +548,6 @@ const IMPORT_TO_STUDENT_FIELD: Partial<Record<ImportFieldKey, (typeof UPDATABLE_
     email: "email",
     guardianName: "guardianName",
     guardianPhone: "guardianPhone",
-    sex: "sex",
     category: "category",
     paidMinutes: "paidMinutes",
   };
@@ -671,9 +642,7 @@ export function planImport(
       }
     }
 
-    // Sexe, catégorie et durée payée : valeur non reconnue laissée vide, comme un niveau inconnu.
-    const sex = raw.sex === "" ? "" : (parseSex(raw.sex) ?? "");
-    if (raw.sex !== "" && sex === "") warnings.push(`Sexe inconnu « ${raw.sex} » : laissé vide.`);
+    // Catégorie et durée payée : valeur non reconnue laissée vide, comme un niveau inconnu.
     const category = raw.category === "" ? "" : (parseCategory(raw.category) ?? "");
     if (raw.category !== "" && category === "") {
       warnings.push(`Catégorie inconnue « ${raw.category} » : laissée vide.`);
@@ -706,7 +675,6 @@ export function planImport(
       email: raw.email,
       guardianName: raw.guardianName,
       guardianPhone: normalizePhone(raw.guardianPhone),
-      sex,
       category,
       paidMinutes: paid === null ? "" : `${paid}`,
     });

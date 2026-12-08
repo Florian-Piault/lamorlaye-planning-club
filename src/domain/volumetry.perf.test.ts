@@ -15,10 +15,13 @@ import {
   medianDuration,
   TARGET_VOLUME,
   VOLUME_SEASON,
+  VOLUME_STUDENT_SLOTS,
+  volumeCompositionInput,
   volumeConflictReferences,
   volumePlanningState,
 } from "@/test/volumetry";
 import { applyCommand, moveLesson } from "./commands";
+import { composeGroups } from "./composition";
 import { createConflictIndex, detectConflicts, slotsFromOccurrences } from "./conflicts";
 import { shiftWeek } from "./dates";
 import { instructorHours } from "./hours";
@@ -132,18 +135,33 @@ describe("volumétrie cible (§11.5)", () => {
   });
 
   it("prépare la duplication de la saison en moins de 50 ms", async () => {
+    // Plages des élèves comme `seedVolume` : profil selon le rang dans le groupe.
+    const studentAvailabilities = data.students.flatMap((student, i) =>
+      (
+        VOLUME_STUDENT_SLOTS[Math.floor(i / TARGET_VOLUME.groups) % VOLUME_STUDENT_SLOTS.length] ??
+        []
+      ).map(([weekday, startTime, endTime], k) => ({
+        id: `${student.id}-plage-${k}`,
+        studentId: student.id,
+        weekday,
+        startTime,
+        endTime,
+      })),
+    );
     const snapshot = {
       courts: data.courts,
       instructors: data.instructors,
       availabilities: data.availabilities,
       groups: data.groups,
       students: data.students,
+      studentAvailabilities,
       memberships: data.memberships,
       lessons: state.lessons,
     } as unknown as Parameters<typeof planSeasonDuplication>[0];
     const target = { seasonId: "suivante", startDate: "2027-09-01" };
     const plan = planSeasonDuplication(snapshot, VOLUME_SEASON.endDate, target, testContext());
     expect(plan.students).toHaveLength(TARGET_VOLUME.students);
+    expect(plan.studentAvailabilities).toHaveLength(studentAvailabilities.length);
     expect(plan.lessons).toHaveLength(TARGET_VOLUME.lessons);
     expect(plan.memberships).toHaveLength(data.memberships.length);
     const duration = await medianDuration(
@@ -151,6 +169,51 @@ describe("volumétrie cible (§11.5)", () => {
       { label: "plan de duplication" },
     );
     expect(duration).toBeLessThan(perfLimit(50));
+  });
+
+  it("compose les groupes de 500 élèves sans groupe en moins d'une seconde", async () => {
+    const input = volumeCompositionInput(data);
+    expect(input.students).toHaveLength(TARGET_VOLUME.students);
+    const result = composeGroups(input);
+    // Chaque élève est soit dans un groupe proposé, soit non placé avec sa raison.
+    const placed = result.groups.reduce((sum, g) => sum + g.members.length, 0);
+    expect(placed + result.unplaced.length).toBe(TARGET_VOLUME.students);
+    expect(placed).toBeGreaterThan(TARGET_VOLUME.students / 2);
+    const duration = await medianDuration(() => composeGroups(input), {
+      runs: 5,
+      warmup: 1,
+      label: "composition des groupes",
+    });
+    expect(duration).toBeLessThan(perfLimit(1000));
+  });
+
+  it("compose un paquet unique dense de 500 élèves en moins d'une seconde", async () => {
+    // Pire cas du glouton : un seul niveau, une durée, une catégorie, et tous
+    // les élèves disponibles sur presque tous les créneaux.
+    const week = (startTime: string, endTime: string) =>
+      [1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, startTime, endTime }));
+    const input = volumeCompositionInput(data);
+    const dense = {
+      ...input,
+      students: input.students.map((student, i) => ({
+        ...student,
+        levelId: "level-1",
+        paidMinutes: 60,
+        category: "child" as const,
+        birthDate: `20${10 + (i % 8)}-0${1 + (i % 9)}-15`,
+        availabilities: week("09:00", "21:00"),
+      })),
+      instructors: [{ id: "m1", availabilities: week("08:00", "22:00") }],
+    };
+    const result = composeGroups(dense);
+    expect(result.groups).toHaveLength(TARGET_VOLUME.students / 4);
+    expect(result.groups.every((g) => g.members.length === 4)).toBe(true);
+    const duration = await medianDuration(() => composeGroups(dense), {
+      runs: 5,
+      warmup: 1,
+      label: "composition d'un paquet dense",
+    });
+    expect(duration).toBeLessThan(perfLimit(1000));
   });
 
   it("applique une commande (déplacement) en moins de 5 ms", async () => {

@@ -4,6 +4,41 @@ Toutes les évolutions notables de Kairos sont consignées ici. Le format suit [
 
 ## [Non publié]
 
+Chantier **Composition automatique des groupes** (spec `.plan/composition-groupes/spec.md`, lots L29 à L36 de `.plan/composition-groupes/lots.md`, traçabilité `docs/TRACABILITE-V1.4.md`). Il reprend les propositions pour tous les groupes (L29) et les finitions (L30) annoncées avec la 1.2.0.
+
+Migrations automatiques `0010` à `0012`, précédées d'une sauvegarde « Avant mise à jour » : taille des groupes de la saison, retrait du sexe de l'élève, tranche d'âge des niveaux. Les autres données sont conservées : groupes et leurs élèves, disponibilités, cours.
+
+### Ajouté
+
+- **Composer les groupes** (L35, L36) : en tête de l'onglet Groupes, l'encart « N élèves sans groupe » ouvre la fenêtre « Composer les groupes ». Kairos y **propose** des groupes pour les élèves sans groupe, sans toucher aux groupes existants. Les élèves d'un groupe ont le même niveau, la même durée payée et la même catégorie, un âge dans la tranche du niveau, et un créneau commun dans leurs disponibilités et celles d'au moins un moniteur actif.
+  - La taille visée est celle de la saison. Un groupe existe dès 2 élèves (« Incomplet : 2 / 4 »).
+  - Les créneaux qui réunissent le plus d'élèves sont remplis d'abord, en servant d'abord les élèves les moins souples. À égalité, Kairos prend les âges les plus proches, puis les créneaux prioritaires (mercredi et samedi pour les enfants, à partir de 18h pour les adultes).
+  - Les élèves sans disponibilités servent à compléter les groupes, avec la mention « disponibilités non renseignées ».
+  - Chaque groupe proposé a sa carte : nom modifiable (« Mini tennis · mercredi 14:00 »), niveau, tranche, durée, créneau commun, nombre d'élèves, membres avec leur âge et « Déplacer vers… ». Une case « Créer » permet d'écarter le groupe.
+  - Les « Élèves non placés » sont listés avec leur raison : « Niveau non renseigné », « Âge hors de la tranche du niveau », « Aucun créneau possible », « Aucun autre élève compatible »…
+  - « Créer N groupes » crée en une fois les groupes cochés, avec leur niveau, leurs élèves, un maximum égal à la taille visée et la tranche du niveau. Si l'écriture échoue, rien n'est créé et la proposition reste dans la fenêtre.
+  - Le toast « N groupes créés » propose « Placer les cours ». Les mêmes données donnent toujours la même proposition.
+- **Proposer pour les groupes sans cours** (L29) : bouton de la barre du planning habituel, et action « Placer les cours » après une composition. Kairos propose un cours pour chaque groupe actif sans cours, du plus contraint au moins contraint. Chaque proposition retenue occupe son court, son moniteur et ses élèves pour les suivantes, dans la limite des courts réservés aux cours. Chaque ligne s'accepte (« Accepter » crée le cours, que « Annuler cette action » du toast ou « Annuler » de la barre d'outils retire) ou s'écarte. La section « Non placés » donne la raison des groupes sans proposition et nomme les élèves indisponibles sur la proposition de leur groupe.
+- **Tranche d'âge des niveaux** (L33) : âge minimal et maximal facultatifs dans l'onglet Niveaux, affichés dans la liste des niveaux et la liste « Niveau » de la fiche élève (« Baby tennis · 3–4 ans »).
+  - La tranche du niveau pré-remplit celle d'un groupe tant qu'elle n'a pas été saisie.
+  - Sans groupe coché, le niveau d'un élève est proposé d'après son âge quand un seul niveau actif convient.
+  - Un avertissement non bloquant s'affiche quand l'âge sort de la tranche du niveau choisi (« … aura 11 ans, Baby tennis est pour les 3–4 ans »).
+  - Les niveaux existants restent sans tranche.
+- **Taille des groupes** (L34) : réglage « Taille des groupes : enfants / adultes » dans la fiche de la saison (4 et 6 par défaut, de 1 à 99), utilisé par la composition et recopié à la duplication. Les saisons existantes reçoivent 4 et 6. Un groupe créé à la main garde un maximum vide.
+
+### Modifié
+
+- **Élèves puis Groupes** (L32) : les onglets du club et les étapes du guidage suivent l'ordre de travail du club, Saison, Courts, Moniteurs, Élèves, Groupes, puis Niveaux et Fermetures. Les pastilles, l'accueil « Avant de construire le planning » et le toast « Étape suivante » suivent cet ordre. Tant que la saison n'a aucun groupe, la fiche élève remplace la liste « Groupes » par une phrase d'attente.
+
+### Retiré
+
+- **Champ Sexe de l'élève** (L31) : le club ne s'en sert pas. Il disparaît de la fiche élève, de l'import (une colonne « Sexe » ou « Genre » est ignorée comme toute colonne non reconnue), de l'export RGPD et de la reprise des coordonnées d'une saison passée ; la ligne de répartition « 2 filles, 1 garçon · 3 enfants » de la page du groupe est retirée avec lui. La migration automatique `0011` retire la colonne sans toucher aux groupes, aux disponibilités ni aux autres données des élèves ; les valeurs déjà saisies restent dans la sauvegarde « Avant mise à jour ».
+
+### Limites connues
+
+- Composition et placement sont réglés sur des jeux de test : le document de saisie et le planning réels du club ne sont pas encore reçus. Les tranches des niveaux restent à saisir par le responsable. La composition n'impose pas d'écart d'âge maximal : elle le réduit. La taille minimale d'un groupe (2 élèves) n'est pas réglable. Ces réglages attendent la réponse du club.
+- Un élève ne reçoit qu'un groupe par la composition ; un deuxième cours s'ajoute à la main. Les disponibilités ne s'importent toujours pas.
+
 ## [1.2.0] - 2026-12-02
 
 Deux chantiers :

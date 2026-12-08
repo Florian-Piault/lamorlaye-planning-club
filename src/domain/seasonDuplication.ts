@@ -211,7 +211,7 @@ export function nextSeasonName(name: string): string {
 
 /**
  * Valeurs proposées pour la saison qui suit `source` : un an plus tard, mêmes réglages
- * (affichage et courts réservés aux cours).
+ * (affichage, courts réservés aux cours et taille des groupes).
  */
 export function nextSeasonValues(source: {
   name: string;
@@ -221,6 +221,8 @@ export function nextSeasonValues(source: {
   displayEndTime: string;
   displayedDays: number[];
   lessonCourtsMax: number | null;
+  childGroupSize: number;
+  adultGroupSize: number;
 }): SeasonFormValues {
   return {
     name: nextSeasonName(source.name),
@@ -230,5 +232,7 @@ export function nextSeasonValues(source: {
     displayEndTime: source.displayEndTime,
     displayedDays: [...source.displayedDays],
     lessonCourtsMax: source.lessonCourtsMax?.toString() ?? "",
+    childGroupSize: source.childGroupSize.toString(),
+    adultGroupSize: source.adultGroupSize.toString(),
   };
 }

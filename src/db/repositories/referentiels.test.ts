@@ -68,7 +68,6 @@ const student = (
   email: null,
   guardianName: null,
   guardianPhone: null,
-  sex: null,
   category: null,
   paidMinutes: null,
   ...extra,
@@ -312,31 +311,28 @@ describe("référentiels de la saison", () => {
       expect(await getStudentGroupIds(db, id)).toEqual([g3]);
     });
 
-    it("enregistre, relit et efface sexe, catégorie et durée payée", async () => {
+    it("enregistre, relit et efface catégorie et durée payée", async () => {
       const id = await createStudent(
         db,
         seasonId,
-        student("Martin", "Léa", { sex: "F", category: "adult", paidMinutes: 90 }),
+        student("Martin", "Léa", { category: "adult", paidMinutes: 90 }),
       );
       expect(await getStudent(db, id)).toMatchObject({
-        sex: "F",
         category: "adult",
         paidMinutes: 90,
       });
       await updateStudent(
         db,
         id,
-        student("Martin", "Léa", { sex: "M", category: "child", paidMinutes: 60 }),
+        student("Martin", "Léa", { category: "child", paidMinutes: 60 }),
         [],
       );
       expect((await listStudents(db, seasonId))[0]).toMatchObject({
-        sex: "M",
         category: "child",
         paidMinutes: 60,
       });
       await updateStudent(db, id, student("Martin", "Léa"), []);
       expect(await getStudent(db, id)).toMatchObject({
-        sex: null,
         category: null,
         paidMinutes: null,
       });

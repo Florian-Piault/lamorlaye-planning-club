@@ -9,13 +9,7 @@ import { useDirtyGuard, useGuardedCancel } from "@/components/ui/dialog";
 import { Checkbox, Input, Select } from "@/components/ui/input";
 import type { GroupListItem } from "@/db/repositories/groups";
 import type { StudentIdentity } from "@/db/repositories/students";
-import {
-  type Level,
-  paidDurations,
-  type Student,
-  studentCategories,
-  studentSexes,
-} from "@/db/schema";
+import { type Level, paidDurations, type Student, studentCategories } from "@/db/schema";
 import type { WeeklySlot } from "@/domain/availability";
 import {
   ageRangeLabel,
@@ -23,6 +17,8 @@ import {
   findStudentDuplicates,
   inSeasonDuplicateMessage,
   isOutOfAgeRange,
+  levelAgeWarning,
+  levelChoiceLabel,
   pastSeasonDuplicateMessage,
   reuseDetails,
 } from "@/domain/duplicates";
@@ -32,8 +28,7 @@ import {
   CATEGORY_LABELS,
   PAID_DURATION_LABELS,
   proposeCategory,
-  SEX_LABELS,
-  suggestLevel,
+  proposeLevel,
 } from "@/domain/students";
 import { isValidDate, todayIso } from "@/domain/time";
 import {
@@ -55,7 +50,6 @@ export const emptyStudentValues: StudentFormValues = {
   email: "",
   guardianName: "",
   guardianPhone: "",
-  sex: "",
   category: "",
   paidMinutes: "",
 };
@@ -71,7 +65,6 @@ export function studentValues(student: Student): StudentFormValues {
     email: student.email ?? "",
     guardianName: student.guardianName ?? "",
     guardianPhone: student.guardianPhone ?? "",
-    sex: student.sex ?? "",
     category: student.category ?? "",
     paidMinutes: student.paidMinutes === null ? "" : `${student.paidMinutes}`,
   };
@@ -89,21 +82,9 @@ export function withProposedCategory(
 }
 
 /**
- * Niveau proposé pour ces groupes : celui du premier groupe coché, s'il est
- * encore proposé (actif) ; "" sinon.
- */
-export function proposedLevel(
-  groupIds: readonly string[],
-  groups: readonly GroupListItem[],
-  levels: readonly Level[],
-): string {
-  const id = suggestLevel(groupIds, groups);
-  return id && levels.some((l) => l.id === id && l.active) ? id : "";
-}
-
-/**
  * Valeurs d'une nouvelle fiche : vide, ou pré-remplie (`values`) ; sans
- * niveau saisi, celui des groupes cochés est proposé.
+ * niveau saisi, celui des groupes cochés est proposé (la date de naissance
+ * n'est pas encore saisie).
  */
 export function newStudentValues(
   groupIds: readonly string[],
@@ -112,7 +93,7 @@ export function newStudentValues(
   values: Partial<StudentFormValues> = {},
 ): StudentFormValues {
   const next = { ...emptyStudentValues, ...values };
-  if (next.levelId === "") next.levelId = proposedLevel(groupIds, groups, levels);
+  if (next.levelId === "") next.levelId = proposeLevel(groupIds, groups, levels);
   return next;
 }
 
@@ -207,17 +188,22 @@ export function StudentForm({
     // Le téléphone du responsable suffit : il efface aussi l'erreur du téléphone de l'élève.
     changed("guardianPhone" in patch ? { ...patch, phone: values.phone } : patch);
     setValues((v) => {
-      const next = { ...v, ...patch };
-      return "birthDate" in patch && !categoryChosen
-        ? withProposedCategory(next, season.startDate)
-        : next;
+      let next = { ...v, ...patch };
+      if (!("birthDate" in patch)) return next;
+      if (!categoryChosen) next = withProposedCategory(next, season.startDate);
+      // Sans groupe coché, le niveau suit l'âge tant qu'il n'a pas été choisi.
+      if (!levelChosen) next.levelId = levelFor(groupIds, next.birthDate);
+      return next;
     });
   };
+  /** Niveau proposé pour ces groupes et cette date de naissance (§3.5). */
+  const levelFor = (ids: readonly string[], birthDate: string) =>
+    proposeLevel(ids, groups, levels, { birthDate, seasonStartDate: season.startDate });
   const toggleGroup = (id: string, checked: boolean) => {
     setError(null);
     const next = checked ? [...groupIds, id] : groupIds.filter((i) => i !== id);
     setGroupIds(next);
-    if (!levelChosen) set({ levelId: proposedLevel(next, groups, levels) });
+    if (!levelChosen) set({ levelId: levelFor(next, values.birthDate) });
   };
   useDirtyGuard(
     !sameValues(
@@ -283,18 +269,25 @@ export function StudentForm({
           .map((key) => [key, next[key]]),
       ),
     );
+    const levelReused = next.levelId !== values.levelId;
+    // Niveau ni repris ni choisi : il suit la date reprise, comme à la saisie (§3.5).
+    if (!levelReused && !levelChosen) next.levelId = levelFor(groupIds, next.birthDate);
     setValues(categoryChosen ? next : withProposedCategory(next, season.startDate));
-    if (next.levelId !== values.levelId) setLevelChosen(true);
+    if (levelReused) setLevelChosen(true);
     setReusedFrom(source);
   };
   // La confirmation de reprise ne vaut que tant que la saisie désigne la même fiche.
   const reused = reusedFrom && fromPast?.id === reusedFrom.id ? reusedFrom : null;
+  // Alertes d'âge : tranche du niveau choisi, puis tranches des groupes cochés.
+  const level = levels.find((l) => l.id === values.levelId);
   const ageWarnings = readOnly
     ? []
-    : groups
-        .filter((g) => groupIds.includes(g.id))
-        .map((g) => ageRangeWarning({ ...values, birthDate }, g, season.startDate))
-        .filter((w): w is string => w !== null);
+    : [
+        level ? levelAgeWarning({ ...values, birthDate }, level, season.startDate) : null,
+        ...groups
+          .filter((g) => groupIds.includes(g.id))
+          .map((g) => ageRangeWarning({ ...values, birthDate }, g, season.startDate)),
+      ].filter((w): w is string => w !== null);
   const messages: Message[] = [
     ...errorMessages(error),
     ...(sameInSeason
@@ -388,8 +381,9 @@ export function StudentForm({
             {text("email", "E-mail", false, "email")}
           </div>
           {/*
-            Champs courts sur quatre colonnes : la fiche garde la hauteur d'avant
-            les trois listes (L23), et les messages restent visibles sans défiler.
+            Champs courts sur quatre colonnes : la fiche garde à peu près la hauteur
+            d'avant les listes Catégorie et Durée payée (L23), et les messages restent
+            visibles sans défiler.
           */}
           <div className="grid grid-cols-4 gap-4">
             {text("birthDate", "Date de naissance", false, "date")}
@@ -416,22 +410,6 @@ export function StudentForm({
                 </Select>
               )}
             </Field>
-            <Field label="Sexe" error={errors.sex}>
-              {(props) => (
-                <Select
-                  {...props}
-                  value={values.sex}
-                  onChange={(e) => set({ sex: e.target.value })}
-                >
-                  <option value="">— Non renseigné —</option>
-                  {studentSexes.map((sex) => (
-                    <option key={sex} value={sex}>
-                      {SEX_LABELS[sex]}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
             <Field label="Niveau" error={errors.levelId}>
               {(props) => (
                 <Select
@@ -445,7 +423,7 @@ export function StudentForm({
                   <option value="">— Aucun —</option>
                   {levelOptions.map((level) => (
                     <option key={level.id} value={level.id}>
-                      {level.label}
+                      {levelChoiceLabel(level)}
                     </option>
                   ))}
                 </Select>
@@ -481,7 +459,10 @@ export function StudentForm({
               Groupes{groupIds.length > 0 && ` (${groupIds.length})`}
             </legend>
             {groups.length === 0 ? (
-              <p className="text-muted-foreground text-sm">Aucun groupe dans la saison.</p>
+              <p className="text-muted-foreground text-sm">
+                Aucun groupe pour l'instant : ils se composent depuis l'onglet Groupes, une fois les
+                élèves saisis.
+              </p>
             ) : (
               <>
                 {groups.length > 6 && (

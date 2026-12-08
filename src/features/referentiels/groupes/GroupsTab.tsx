@@ -1,5 +1,5 @@
-import { Plus, TriangleAlert } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { Plus, Sparkles, TriangleAlert, Users } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useReadOnly, useViewedSeason } from "@/app/season";
 import { EmptyRow, SearchInput, SortableHead } from "@/components/data/ListControls";
@@ -18,6 +18,11 @@ import {
 } from "@/components/ui/table";
 import { useDatabase } from "@/db/DatabaseProvider";
 import {
+  countStudentsWithoutGroup,
+  createComposedGroups,
+  loadCompositionInput,
+} from "@/db/repositories/composition";
+import {
   createGroup,
   deleteGroup,
   type GroupListItem,
@@ -27,14 +32,23 @@ import {
   setGroupActive,
 } from "@/db/repositories/groups";
 import { listLevels } from "@/db/repositories/levels";
+import { composeGroups } from "@/domain/composition";
 import { todayInParis } from "@/domain/dates";
 import { describeAgeRange, describeGroupSize } from "@/domain/groups";
 import { filterAndSort } from "@/domain/search";
 import { useListState } from "@/hooks/useListState";
-import { useLoader } from "@/hooks/useLoader";
+import { errorMessage, useLoader } from "@/hooks/useLoader";
 import { cn } from "@/lib/utils";
+import { useOpenGroupsProposals } from "../../planning/navigation";
 import { DeleteAction } from "../components/DeleteAction";
 import { StatusBadge } from "../components/StatusBadge";
+import { ComposeGroupsDialog } from "./ComposeGroupsDialog";
+import {
+  createdMessage,
+  describeWithoutGroup,
+  draftFromResult,
+  type ProposalView,
+} from "./composeDraft";
 import { emptyGroupValues, GroupForm } from "./GroupForm";
 import {
   countByLevel,
@@ -55,12 +69,13 @@ export function GroupsTab() {
   const navigate = useNavigate();
   const toast = useToast();
   const load = useCallback(async () => {
-    const [groups, levels, lessons] = await Promise.all([
+    const [groups, levels, lessons, withoutGroup] = await Promise.all([
       listGroups(db, season.id),
       listLevels(db),
       listSeasonLessonPeriods(db, season.id),
+      countStudentsWithoutGroup(db, season.id),
     ]);
-    return { groups, levels, lessons };
+    return { groups, levels, lessons, withoutGroup };
   }, [db, season.id]);
   const { data, reload } = useLoader(load);
   const { query, setQuery, sort, onSort } = useListState<SortKey>({
@@ -68,6 +83,42 @@ export function GroupsTab() {
     direction: "asc",
   });
   const [creating, setCreating] = useState(false);
+  const openGroupsProposals = useOpenGroupsProposals();
+  /** Proposition affichée dans « Composer les groupes » (une par ouverture). */
+  const [composition, setComposition] = useState<{ id: number; view: ProposalView } | null>(null);
+  const [composing, setComposing] = useState(false);
+  const [composeOpen, setComposeOpen] = useState(false);
+  const newGroupRef = useRef<HTMLButtonElement>(null);
+  /** Création faite : le focus est à replacer une fois la liste relue. */
+  const [focusAfterCompose, setFocusAfterCompose] = useState(false);
+  const withoutGroup = data?.withoutGroup ?? 0;
+  useEffect(() => {
+    if (!focusAfterCompose) return;
+    setFocusAfterCompose(false);
+    // L'encart a disparu avec le dernier élève sans groupe : le focus, que la
+    // fenêtre rendait à « Composer les groupes », passe à « Nouveau groupe ».
+    // Sinon, il reste sur « Composer les groupes ».
+    if (withoutGroup === 0) newGroupRef.current?.focus();
+  }, [focusAfterCompose, withoutGroup]);
+
+  /** Lit les élèves sans groupe et le reste de l'entrée, appelle le moteur, ouvre la fenêtre. */
+  const compose = async () => {
+    setComposing(true);
+    try {
+      const input = await loadCompositionInput(db, season.id);
+      const view = draftFromResult(
+        composeGroups(input),
+        input,
+        (data?.groups ?? []).map((g) => g.name),
+      );
+      setComposition((current) => ({ id: (current?.id ?? 0) + 1, view }));
+      setComposeOpen(true);
+    } catch (e) {
+      toast.error(`Proposition impossible : ${errorMessage(e)}`);
+    } finally {
+      setComposing(false);
+    }
+  };
   /** Filtre « Niveau » : identifiant du niveau, `NO_LEVEL`, ou "" pour tous. */
   const [levelId, setLevelId] = useState("");
   const levelOrder = useMemo(
@@ -119,6 +170,22 @@ export function GroupsTab() {
 
   return (
     <section className="flex flex-col gap-4">
+      {!readOnly && (data?.withoutGroup ?? 0) > 0 && (
+        <div
+          className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3"
+          data-testid="students-without-group"
+        >
+          <Users className="size-5 shrink-0 text-primary" aria-hidden />
+          <p className="min-w-0 flex-1 text-sm">
+            <strong>{describeWithoutGroup(data?.withoutGroup ?? 0)}</strong>. Kairos peut proposer
+            des groupes d'après leur niveau, leur âge, leur durée et leurs disponibilités.
+          </p>
+          <Button onClick={compose} disabled={composing}>
+            <Sparkles aria-hidden />
+            Composer les groupes
+          </Button>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-4">
           <SearchInput value={query} onChange={setQuery} label="Rechercher un groupe" />
@@ -138,7 +205,7 @@ export function GroupsTab() {
             {describeGroupCount(rows.length, groups.length)}
           </span>
           {!readOnly && (
-            <Button onClick={() => setCreating(true)}>
+            <Button ref={newGroupRef} onClick={() => setCreating(true)}>
               <Plus aria-hidden />
               Nouveau groupe
             </Button>
@@ -233,6 +300,24 @@ export function GroupsTab() {
           })}
         </TableBody>
       </Table>
+
+      {composition && (
+        <ComposeGroupsDialog
+          key={composition.id}
+          open={composeOpen}
+          onOpenChange={setComposeOpen}
+          proposal={composition.view}
+          onCreate={async (composed) => {
+            await createComposedGroups(db, season.id, composed);
+            setComposeOpen(false);
+            await reload();
+            setFocusAfterCompose(true);
+            toast.success(createdMessage(composed.length), {
+              action: { label: "Placer les cours", run: openGroupsProposals },
+            });
+          }}
+        />
+      )}
 
       <Dialog open={creating} onOpenChange={setCreating} title="Nouveau groupe">
         <GroupForm

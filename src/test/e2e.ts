@@ -21,7 +21,6 @@ import {
   levels,
   type PaidDuration,
   type StudentCategory,
-  type StudentSex,
   seasons,
   studentAvailabilities,
   students,
@@ -55,9 +54,12 @@ export interface SeedGroup {
 }
 
 export interface SeedStudentDetails {
-  sex?: StudentSex;
   category?: StudentCategory;
   paidMinutes?: PaidDuration;
+  /** Date de naissance `AAAA-MM-JJ`. */
+  birthDate?: string;
+  /** Niveau (libellé du référentiel). */
+  level?: string;
 }
 
 export interface SeedLesson {
@@ -84,7 +86,11 @@ export interface SeedPlanning {
    * Un élève absent de la liste n'a aucune plage (disponible partout).
    */
   studentAvailability?: Record<string, [number, string, string][]>;
-  /** Sexe, catégorie et durée payée des élèves, par prénom (non renseignés par défaut). */
+  /** Tranche d'âge des niveaux du référentiel, par libellé (sans tranche par défaut). */
+  levelRanges?: Record<string, { minAge?: number; maxAge?: number }>;
+  /** Taille des groupes de la saison (par défaut : celle de la fiche, 4 et 6). */
+  groupSizes?: { child?: number; adult?: number };
+  /** Catégorie et durée payée des élèves, par prénom (non renseignés par défaut). */
   studentDetails?: Record<string, SeedStudentDetails>;
   /** Périodes de fermeture (bornes incluses). */
   closures?: { label: string; startDate: string; endDate: string }[];
@@ -250,6 +256,15 @@ export async function seedPlanning(spec: SeedPlanning): Promise<void> {
         .values({ instructorId, weekday, startTime, endTime });
     }
   }
+  if (spec.groupSizes) {
+    await db
+      .update(seasons)
+      .set({
+        childGroupSize: spec.groupSizes.child ?? season.childGroupSize,
+        adultGroupSize: spec.groupSizes.adult ?? season.adultGroupSize,
+      })
+      .where(eq(seasons.id, season.id));
+  }
   const levelIds = new Map(
     (await db.select({ id: levels.id, label: levels.label }).from(levels)).map((l) => [
       l.label,
@@ -261,6 +276,12 @@ export async function seedPlanning(spec: SeedPlanning): Promise<void> {
     if (!levelId) throw new Error(`Niveau inconnu : ${label}`);
     return levelId;
   };
+  for (const [label, range] of Object.entries(spec.levelRanges ?? {})) {
+    await db
+      .update(levels)
+      .set({ minAge: range.minAge ?? null, maxAge: range.maxAge ?? null })
+      .where(eq(levels.id, levelIdOf(label)));
+  }
   for (const group of spec.groups) {
     const groupId = crypto.randomUUID();
     ids.set(`group:${group.name}`, groupId);
@@ -285,9 +306,10 @@ export async function seedPlanning(spec: SeedPlanning): Promise<void> {
           firstName,
           lastName: "Test",
           phone: "0600000000",
-          sex: details?.sex ?? null,
           category: details?.category ?? null,
           paidMinutes: details?.paidMinutes ?? null,
+          birthDate: details?.birthDate ?? null,
+          levelId: details?.level ? levelIdOf(details.level) : null,
         });
       }
       await db.insert(groupStudents).values({ groupId, studentId: id(`student:${firstName}`) });
@@ -298,12 +320,17 @@ export async function seedPlanning(spec: SeedPlanning): Promise<void> {
       throw new Error(`Élève déjà dans un groupe : ${firstName}`);
     const studentId = crypto.randomUUID();
     ids.set(`student:${firstName}`, studentId);
+    const details = spec.studentDetails?.[firstName];
     await db.insert(students).values({
       id: studentId,
       seasonId: season.id,
       firstName,
       lastName: "Test",
       phone: "0600000000",
+      category: details?.category ?? null,
+      paidMinutes: details?.paidMinutes ?? null,
+      birthDate: details?.birthDate ?? null,
+      levelId: details?.level ? levelIdOf(details.level) : null,
     });
   }
   for (const [firstName, slots] of Object.entries(spec.studentAvailability ?? {})) {
@@ -478,4 +505,60 @@ export async function readLessons(seasonName?: string): Promise<
         a.court.localeCompare(b.court) ||
         a.group.localeCompare(b.group),
     );
+}
+
+/**
+ * Groupes de la saison active relus en base, avec leur niveau, leur tranche,
+ * leur maximum et leurs élèves (niveau, durée payée, catégorie, date de
+ * naissance et plages) : vérification d'une composition créée.
+ */
+export async function readGroups(): Promise<
+  {
+    name: string;
+    level: string | null;
+    minAge: number | null;
+    maxAge: number | null;
+    maxSize: number | null;
+    students: {
+      firstName: string;
+      level: string | null;
+      paidMinutes: number | null;
+      category: StudentCategory | null;
+      birthDate: string | null;
+      availability: [number, string, string][];
+    }[];
+  }[]
+> {
+  const { db, season } = await activeSeason();
+  const [groupRows, levelRows, studentRows, memberRows, slotRows] = await Promise.all([
+    db.select().from(groups).where(eq(groups.seasonId, season.id)),
+    db.select().from(levels),
+    db.select().from(students).where(eq(students.seasonId, season.id)),
+    db.select().from(groupStudents),
+    db.select().from(studentAvailabilities),
+  ]);
+  const levelOf = (id: string | null) => levelRows.find((l) => l.id === id)?.label ?? null;
+  return groupRows
+    .map((g) => ({
+      name: g.name,
+      level: levelOf(g.levelId),
+      minAge: g.minAge,
+      maxAge: g.maxAge,
+      maxSize: g.maxSize,
+      students: memberRows
+        .filter((m) => m.groupId === g.id)
+        .flatMap((m) => studentRows.filter((s) => s.id === m.studentId))
+        .map((s) => ({
+          firstName: s.firstName,
+          level: levelOf(s.levelId),
+          paidMinutes: s.paidMinutes,
+          category: s.category,
+          birthDate: s.birthDate,
+          availability: slotRows
+            .filter((a) => a.studentId === s.id)
+            .map((a): [number, string, string] => [a.weekday, a.startTime, a.endTime]),
+        }))
+        .sort((a, b) => a.firstName.localeCompare(b.firstName)),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
