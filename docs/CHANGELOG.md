@@ -4,6 +4,8 @@ Toutes les évolutions notables de Kairos sont consignées ici. Le format suit [
 
 ## [Non publié]
 
+## [1.3.0] - 2026-12-08
+
 Chantier **Composition automatique des groupes** (spec `.plan/composition-groupes/spec.md`, lots L29 à L36 de `.plan/composition-groupes/lots.md`, traçabilité `docs/TRACABILITE-V1.4.md`). Il reprend les propositions pour tous les groupes (L29) et les finitions (L30) annoncées avec la 1.2.0.
 
 Migrations automatiques `0010` à `0012`, précédées d'une sauvegarde « Avant mise à jour » : taille des groupes de la saison, retrait du sexe de l'élève, tranche d'âge des niveaux. Les autres données sont conservées : groupes et leurs élèves, disponibilités, cours.
