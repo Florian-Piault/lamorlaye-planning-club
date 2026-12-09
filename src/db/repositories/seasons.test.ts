@@ -159,6 +159,8 @@ describe("guidage : comptes de la saison et avis d'écriture", () => {
     expect(await countSeasonContents(database.db, season.id)).toEqual({
       courts: 0,
       instructors: 0,
+      // Niveaux par défaut, communs à toutes les saisons (L37).
+      levels: 5,
       groups: 0,
       students: 0,
       lessons: 0,

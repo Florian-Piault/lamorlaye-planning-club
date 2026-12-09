@@ -88,6 +88,30 @@ export function matchesStudentFilters(
   return category && paid;
 }
 
+/**
+ * Données nécessaires à la composition des groupes qui manquent à l'élève
+ * (`.plan/eleves-incomplets/spec.md`), dans l'ordre de la bulle d'aide de la
+ * liste : date de naissance (l'âge en découle), durée payée, niveau,
+ * disponibilités. Vide pour une fiche complète. Rien n'est bloquant.
+ */
+export function missingRequiredFields(student: {
+  birthDate: string | null;
+  paidMinutes: number | null;
+  levelId: string | null;
+  hasAvailabilities: boolean;
+}): string[] {
+  const missing: string[] = [];
+  if (!student.birthDate || !isValidDate(student.birthDate)) missing.push("date de naissance");
+  if (student.paidMinutes === null) missing.push("durée payée");
+  if (student.levelId === null) missing.push("niveau");
+  if (!student.hasAvailabilities) missing.push("disponibilités");
+  return missing;
+}
+
+/** Bulle d'aide d'une ligne d'élève incomplet : « À compléter : niveau, disponibilités ». */
+export const missingFieldsText = (missing: readonly string[]): string =>
+  `À compléter : ${missing.join(", ")}`;
+
 /** Message de la règle du téléphone (fiche et import). */
 export const MISSING_PHONE_MESSAGE =
   "Renseignez le téléphone de l'élève ou celui du responsable légal.";

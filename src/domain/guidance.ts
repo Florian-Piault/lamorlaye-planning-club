@@ -1,8 +1,9 @@
 /**
  * Guidage de la première utilisation (spec UX v1.1, docs/SPECS.md §4.5) : état des
- * étapes Saison, Courts, Moniteurs, Élèves, Groupes, puis premier cours,
- * calculé à partir des comptes de la saison consultée. Rien n'est mémorisé :
- * une étape est faite dès que la saison compte au moins un enregistrement, et
+ * étapes Saison, Courts, Moniteurs, Niveaux, Élèves, Groupes, puis premier
+ * cours, calculé à partir des comptes de la saison consultée (les niveaux,
+ * communs à toutes les saisons, sont comptés parmi les actifs). Rien n'est
+ * mémorisé : une étape est faite dès qu'elle compte au moins un enregistrement, et
  * le guidage se clôt de lui-même au premier cours placé.
  */
 
@@ -10,6 +11,7 @@ export const GUIDANCE_STEPS = [
   "saison",
   "courts",
   "moniteurs",
+  "niveaux",
   "eleves",
   "groupes",
   "planning",
@@ -35,6 +37,8 @@ const PLANNING_PREREQUISITES: readonly GuidanceStepKey[] = [
 export interface SeasonCounts {
   courts: number;
   instructors: number;
+  /** Niveaux actifs (communs à toutes les saisons). */
+  levels: number;
   groups: number;
   students: number;
   lessons: number;
@@ -63,6 +67,7 @@ const LABELS: Record<GuidanceStepKey, string> = {
   saison: "Saison",
   courts: "Courts",
   moniteurs: "Moniteurs",
+  niveaux: "Niveaux",
   groupes: "Groupes",
   eleves: "Élèves",
   planning: "Planning",
@@ -73,6 +78,7 @@ const ACTIONS: Record<GuidanceStepKey, string> = {
   saison: "Créer la saison",
   courts: "Ajouter vos courts",
   moniteurs: "Ajouter vos moniteurs",
+  niveaux: "Définir vos niveaux",
   groupes: "Créer vos groupes",
   eleves: "Inscrire vos élèves",
   planning: "Placer un premier cours",
@@ -83,6 +89,7 @@ const DONE_MESSAGES: Record<GuidanceStepKey, string> = {
   saison: "Saison créée",
   courts: "Premier court ajouté",
   moniteurs: "Premier moniteur ajouté",
+  niveaux: "Premier niveau ajouté",
   groupes: "Premier groupe créé",
   eleves: "Premier élève inscrit",
   planning: "Premier cours placé",
@@ -104,6 +111,8 @@ function isDone(key: GuidanceStepKey, seasonId: string | null, counts: SeasonCou
       return counts.courts > 0;
     case "moniteurs":
       return counts.instructors > 0;
+    case "niveaux":
+      return counts.levels > 0;
     case "groupes":
       return counts.groups > 0;
     case "eleves":
@@ -148,14 +157,22 @@ export function sameGuidance(a: Guidance | null, b: Guidance): boolean {
  *   d'un coup : sauvegarde restaurée, données de test… rien n'est annoncé ;
  *   un import d'élèves ne franchit que l'étape Élèves et est annoncé) ;
  * - la première saison vient d'être créée (aucune saison avant, seule l'étape
- *   Saison faite après) ; changer de saison consultée n'annonce rien ;
+ *   Saison faite après, outre l'étape Niveaux quand les niveaux existent
+ *   déjà) ; changer de saison consultée n'annonce rien ;
  * - le premier cours n'est pas annoncé : le toast du planning (avec
  *   « Annuler cette action ») reste affiché, et le guidage disparaît ;
  * - une étape faite alors que le guidage est déjà complet n'est pas annoncée.
  */
 export function crossedStep(before: Guidance | null, after: Guidance): GuidanceStepKey | null {
   if (!before || after.complete) return null;
-  const fresh = after.steps.filter((step, index) => step.done && !before.steps[index]?.done);
+  // Les niveaux, communs à toutes les saisons, existent avant la première
+  // saison (niveaux par défaut) : leur étape ne compte pas à sa création.
+  const fresh = after.steps.filter(
+    (step, index) =>
+      step.done &&
+      !before.steps[index]?.done &&
+      !(before.seasonId === null && step.key === "niveaux"),
+  );
   if (fresh.length !== 1) return null;
   const key = (fresh[0] as GuidanceStep).key;
   if (key === "planning") return null;

@@ -4,6 +4,8 @@ import {
   formatContactPhone,
   hasContactPhone,
   matchesStudentFilters,
+  missingFieldsText,
+  missingRequiredFields,
   NO_GROUP,
   proposeCategory,
   proposeLevel,
@@ -192,5 +194,43 @@ describe("prénom et nom d'une recherche", () => {
     });
     expect(splitFullName("Léa")).toEqual({ firstName: "Léa", lastName: "" });
     expect(splitFullName("  ")).toEqual({ firstName: "", lastName: "" });
+  });
+});
+
+describe("élève incomplet (données de la composition)", () => {
+  const complete = {
+    birthDate: "2015-03-12",
+    paidMinutes: 60,
+    levelId: "l1",
+    hasAvailabilities: true,
+  };
+
+  it("ne signale rien pour une fiche complète", () => {
+    expect(missingRequiredFields(complete)).toEqual([]);
+  });
+
+  it("liste les données manquantes dans l'ordre de la bulle", () => {
+    const missing = missingRequiredFields({
+      birthDate: null,
+      paidMinutes: null,
+      levelId: null,
+      hasAvailabilities: false,
+    });
+    expect(missing).toEqual(["date de naissance", "durée payée", "niveau", "disponibilités"]);
+    expect(missingFieldsText(missing)).toBe(
+      "À compléter : date de naissance, durée payée, niveau, disponibilités",
+    );
+  });
+
+  it("tient une date de naissance invalide pour manquante", () => {
+    expect(missingRequiredFields({ ...complete, birthDate: "2015-02-30" })).toEqual([
+      "date de naissance",
+    ]);
+  });
+
+  it("signale seulement ce qui manque", () => {
+    expect(missingRequiredFields({ ...complete, levelId: null, hasAvailabilities: false })).toEqual(
+      ["niveau", "disponibilités"],
+    );
   });
 });
