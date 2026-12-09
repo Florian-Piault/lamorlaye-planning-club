@@ -44,7 +44,7 @@ export function GuidanceWelcome({ guidance }: { guidance: Guidance }) {
         ))}
       </ol>
       <p className="mt-4 text-muted-foreground text-xs">
-        Niveaux et fermetures sont facultatifs et peuvent attendre.
+        Les fermetures sont facultatives et peuvent attendre.
       </p>
     </section>
   );
@@ -53,8 +53,8 @@ export function GuidanceWelcome({ guidance }: { guidance: Guidance }) {
 /**
  * Pastille d'étape d'un onglet du club : numéro d'ordre, coche une fois
  * l'étape faite, en couleur pour l'étape suivante ; `null` hors guidage
- * (complet, saison terminée) ou pour un onglet facultatif (Niveaux,
- * Fermetures). Le nom de l'onglet ne change pas : l'état est sa description.
+ * (complet, saison terminée) ou pour l'onglet facultatif Fermetures. Le nom
+ * de l'onglet ne change pas : l'état est sa description.
  */
 export function stepMarkOf(
   state: GuidanceState,

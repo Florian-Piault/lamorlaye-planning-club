@@ -4,6 +4,17 @@ Toutes les évolutions notables de Kairos sont consignées ici. Le format suit [
 
 ## [Non publié]
 
+## [1.4.0] - 2026-12-09
+
+### Ajouté
+
+- **Élèves incomplets** : dans la liste des élèves, la ligne d'un élève à qui il manque la date de naissance, la durée payée, le niveau ou les disponibilités est légèrement teintée de rouge, avec une icône. Au survol, une bulle dit ce qu'il reste à compléter. Ces données servent à composer les groupes ; leur absence n'empêche pas d'enregistrer la fiche.
+
+### Modifié
+
+- **Onglets du club** : les niveaux passent avant les élèves. L'ordre devient Saison, Courts, Moniteurs, Niveaux, Élèves, Groupes, Fermetures.
+- **Guidage de la première utilisation** : les niveaux deviennent une étape, entre les moniteurs et les élèves. Les niveaux fournis avec Kairos la valident d'emblée.
+
 ## [1.3.0] - 2026-12-08
 
 Chantier **Composition automatique des groupes** (spec `.plan/composition-groupes/spec.md`, lots L29 à L36 de `.plan/composition-groupes/lots.md`, traçabilité `docs/TRACABILITE-V1.4.md`). Il reprend les propositions pour tous les groupes (L29) et les finitions (L30) annoncées avec la 1.2.0.

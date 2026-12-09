@@ -1,5 +1,12 @@
-import { CalendarClock, ClipboardPaste, Pencil, Plus, ShieldCheck } from "lucide-react";
-import { memo, useCallback, useMemo, useState } from "react";
+import {
+  CalendarClock,
+  CircleAlert,
+  ClipboardPaste,
+  Pencil,
+  Plus,
+  ShieldCheck,
+} from "lucide-react";
+import { memo, useCallback, useId, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useReadOnly, useViewedSeason } from "@/app/season";
 import { EmptyRow, SearchInput, SortableHead } from "@/components/data/ListControls";
@@ -15,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Tooltip } from "@/components/ui/tooltip";
 import { useDatabase } from "@/db/DatabaseProvider";
 import { listGroups } from "@/db/repositories/groups";
 import { listLevels } from "@/db/repositories/levels";
@@ -35,6 +43,8 @@ import {
   type CategoryFilter,
   formatContactPhone,
   matchesStudentFilters,
+  missingFieldsText,
+  missingRequiredFields,
   NO_GROUP,
   PAID_DURATION_LABELS,
   type PaidDurationFilter,
@@ -43,6 +53,7 @@ import { formatDate } from "@/domain/time";
 import { StudentPrivacyDialog } from "@/features/rgpd/StudentPrivacyDialog";
 import { useListState } from "@/hooks/useListState";
 import { errorMessage, useLoader } from "@/hooks/useLoader";
+import { cn } from "@/lib/utils";
 import { DeleteAction } from "../components/DeleteAction";
 import { type AvailabilitySeries, AvailabilitySeriesDialog } from "./AvailabilitySeriesDialog";
 import { newStudentEditing, StudentDialog, type StudentEditing } from "./StudentDialog";
@@ -361,12 +372,33 @@ const StudentRow = memo(function StudentRow({
   onDeleted,
 }: StudentRowProps) {
   const name = `${student.lastName} ${student.firstName}`;
-  return (
-    <TableRow>
+  // Élève incomplet pour la composition : ligne teintée, icône, bulle d'aide
+  // au survol et même texte en description du nom pour le lecteur d'écran
+  // (la couleur ne suffit pas).
+  const missing = missingRequiredFields(student);
+  const incomplete = missing.length > 0 ? missingFieldsText(missing) : "";
+  const incompleteId = useId();
+  const row = (
+    <TableRow
+      data-incomplete={incomplete ? "" : undefined}
+      className={cn(
+        incomplete && "bg-red-50 hover:bg-red-100/70 dark:bg-red-950/25 dark:hover:bg-red-950/40",
+      )}
+    >
       <TableCell className="font-medium">
-        <button type="button" className="text-left hover:underline" onClick={() => onEdit(student)}>
-          {name}
-        </button>
+        <span className="inline-flex items-center gap-1.5">
+          {incomplete && (
+            <CircleAlert aria-hidden className="size-4 shrink-0 text-red-600 dark:text-red-400" />
+          )}
+          <button
+            type="button"
+            className="text-left hover:underline"
+            aria-describedby={incomplete ? incompleteId : undefined}
+            onClick={() => onEdit(student)}
+          >
+            {name}
+          </button>
+        </span>
       </TableCell>
       <TableCell>
         {student.birthDate
@@ -397,6 +429,13 @@ const StudentRow = memo(function StudentRow({
         )}
       </TableCell>
       <TableCell>
+        {/* Description du nom de l'élève incomplet, hors de la cellule du nom
+            (son texte reste le nom seul). */}
+        {incomplete && (
+          <span id={incompleteId} className="sr-only">
+            {incomplete}
+          </span>
+        )}
         <div className="flex">
           {!readOnly && (
             <Button
@@ -436,5 +475,12 @@ const StudentRow = memo(function StudentRow({
         </div>
       </TableCell>
     </TableRow>
+  );
+  return incomplete ? (
+    <Tooltip content={incomplete} describe={false}>
+      {row}
+    </Tooltip>
+  ) : (
+    row
   );
 });

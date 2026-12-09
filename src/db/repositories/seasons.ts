@@ -19,6 +19,7 @@ import {
   instructors,
   lessonExceptions,
   lessons,
+  levels,
   type Season,
   seasons,
   studentAvailabilities,
@@ -40,28 +41,38 @@ export async function listSeasons(db: Db): Promise<Season[]> {
 }
 
 /**
- * Comptes de la saison, pour l'état des étapes du guidage. Les cours sont
+ * Comptes de la saison, pour l'état des étapes du guidage (les niveaux,
+ * communs à toutes les saisons, sont les actifs). Les cours sont
  * ceux du planning habituel et les cours ponctuels d'une semaine précise.
  */
 export async function countSeasonContents(db: Db, seasonId: string): Promise<SeasonCounts> {
   const inSeason = (table: typeof courts | typeof instructors | typeof groups | typeof students) =>
     countWhere(db, table, eq(table.seasonId, seasonId));
-  const [courtCount, instructorCount, groupCount, studentCount, lessonCount, oneOffCount] =
-    await Promise.all([
-      inSeason(courts),
-      inSeason(instructors),
-      inSeason(groups),
-      inSeason(students),
-      countWhere(db, lessons, eq(lessons.seasonId, seasonId)),
-      countWhere(
-        db,
-        lessonExceptions,
-        and(eq(lessonExceptions.seasonId, seasonId), eq(lessonExceptions.kind, "one_off")),
-      ),
-    ]);
+  const [
+    courtCount,
+    instructorCount,
+    levelCount,
+    groupCount,
+    studentCount,
+    lessonCount,
+    oneOffCount,
+  ] = await Promise.all([
+    inSeason(courts),
+    inSeason(instructors),
+    countWhere(db, levels, eq(levels.active, true)),
+    inSeason(groups),
+    inSeason(students),
+    countWhere(db, lessons, eq(lessons.seasonId, seasonId)),
+    countWhere(
+      db,
+      lessonExceptions,
+      and(eq(lessonExceptions.seasonId, seasonId), eq(lessonExceptions.kind, "one_off")),
+    ),
+  ]);
   return {
     courts: courtCount,
     instructors: instructorCount,
+    levels: levelCount,
     groups: groupCount,
     students: studentCount,
     lessons: lessonCount + oneOffCount,

@@ -29,6 +29,7 @@ export const STEP_PATHS: Record<GuidanceStepKey, string> = {
   saison: "/referentiels/saison",
   courts: "/referentiels/courts",
   moniteurs: "/referentiels/moniteurs",
+  niveaux: "/referentiels/niveaux",
   groupes: "/referentiels/groupes",
   eleves: "/referentiels/eleves",
   planning: "/planning",
