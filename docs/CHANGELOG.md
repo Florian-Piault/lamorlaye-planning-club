@@ -4,6 +4,14 @@ Toutes les évolutions notables de Kairos sont consignées ici. Le format suit [
 
 ## [Non publié]
 
+### Ajouté
+
+- **Supprimer une saison** : une saison créée par erreur (mauvaises dates, duplication ratée, saison d'essai) peut être supprimée, qu'elle soit en cours ou terminée. Le bouton « Supprimer la saison » se trouve en bas de la fiche de la saison affichée, dans Le club > Saison.
+  - La fenêtre de confirmation récapitule ce qui sera supprimé (courts, moniteurs, groupes, élèves, cours, fermetures) et signale les élèves inscrits dans aucune autre saison, dont les fiches seront perdues.
+  - Pour confirmer, il faut retaper le nom de la saison. La suppression est définitive : pensez à faire une sauvegarde avant si besoin.
+  - Les niveaux du club et les autres saisons ne changent pas ; un élève recopié d'une saison à l'autre garde sa fiche dans les autres saisons.
+  - Si la saison supprimée était la saison en cours, la saison terminée la plus récente redevient la saison en cours, et modifiable. Si c'était la seule saison, Kairos revient à l'accueil « Avant de construire le planning ».
+
 ## [1.4.0] - 2026-12-09
 
 ### Ajouté

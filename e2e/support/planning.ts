@@ -162,6 +162,17 @@ export function tryWritingSeason(page: Page, seasonName: string): Promise<string
   );
 }
 
+/** Fait échouer en base toute suppression de saison (`fail = false` : rétablit). */
+export async function failSeasonDeletions(page: Page, fail = true): Promise<void> {
+  await page.evaluate(
+    async ({ path, fail }) => {
+      const tools = await import(/* @vite-ignore */ path);
+      await tools.failSeasonDeletions(fail);
+    },
+    { path: E2E_MODULE, fail },
+  );
+}
+
 export type StoredPlanning = Awaited<ReturnType<typeof import("../../src/test/e2e").readPlanning>>;
 
 /** Cours (avec dates d'effet), exceptions et fermetures relus en base. */

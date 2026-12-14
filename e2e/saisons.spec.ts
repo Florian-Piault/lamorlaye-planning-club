@@ -3,9 +3,11 @@ import {
   createSeason,
   demoClub,
   dragMouse,
+  failSeasonDeletions,
   fixToday,
   goToPlanning,
   grabPoint,
+  guidanceWelcome,
   lesson,
   readLessons,
   seedPlanning,
@@ -160,6 +162,8 @@ test.describe("saisons", () => {
     ).toBeVisible();
     await expect(page.getByRole("form", { name: "Saison" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Nouvelle saison" })).toHaveCount(0);
+    // Sur la fiche d'une saison terminée, seule la suppression est proposée (§8.1).
+    await expect(page.getByRole("button", { name: "Supprimer la saison" })).toBeVisible();
 
     // Courts.
     await tab(page, "Courts").click();
@@ -364,6 +368,202 @@ test.describe("saisons", () => {
     // La saison terminée affiche ses tailles.
     await viewSeason(page, "2026-2027 (terminée)");
     await expect(page.getByText("enfants 5, adultes 8", { exact: true })).toBeVisible();
+  });
+});
+
+/** État de la fenêtre au moment où elle s'ouvre (relevé dans la page). */
+type AtOpen = { description: string; focused: string | null };
+
+/**
+ * Ouvre « Supprimer la saison » de la saison affichée. À l'instant de
+ * l'ouverture, la description de la fenêtre est déjà le récapitulatif et le
+ * focus est sur le champ du nom : relevé par un observateur posé avant le clic.
+ */
+async function openSeasonDeletion(page: Page, name: string) {
+  await page.evaluate(() => {
+    const w = window as unknown as { seasonDialogAtOpen?: AtOpen };
+    w.seasonDialogAtOpen = undefined;
+    const observer = new MutationObserver(() => {
+      const dialog = document.querySelector("dialog[open][aria-describedby]");
+      if (!dialog?.textContent?.includes("Supprimer la saison «")) return;
+      const id = dialog.getAttribute("aria-describedby") ?? "";
+      const active = document.activeElement;
+      w.seasonDialogAtOpen = {
+        description: document.getElementById(id)?.textContent ?? "",
+        focused: active?.id
+          ? (document.querySelector(`label[for="${active.id}"]`)?.textContent ?? null)
+          : null,
+      };
+      observer.disconnect();
+    });
+    observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
+  });
+  await page.getByRole("button", { name: "Supprimer la saison" }).click();
+  const dialog = page.getByRole("dialog", { name: `Supprimer la saison « ${name} » ?` });
+  await expect(dialog).toBeVisible();
+  const atOpen = await page.evaluate(
+    () => (window as unknown as { seasonDialogAtOpen?: AtOpen }).seasonDialogAtOpen,
+  );
+  expect(atOpen?.description).toMatch(/^Seront supprimés : /);
+  expect(atOpen?.focused).toBe("Pour confirmer, tapez le nom de la saison");
+  return dialog;
+}
+
+test.describe("suppression d'une saison", () => {
+  test("supprime la saison en cours après une duplication : la précédente redevient modifiable", async ({
+    page,
+  }) => {
+    await duplicateClub(page);
+    // Récapitulatif : élèves tous recopiés de 2026-2027, ni fermeture (non recopiée).
+    let dialog = await openSeasonDeletion(page, "2027-2028");
+    const summary = dialog.getByTestId("season-deletion-summary");
+    await expect(summary).toHaveText(
+      "Seront supprimés : 2 courts, 3 moniteurs, 4 groupes, 8 élèves, 2 cours",
+    );
+    await expect(dialog).toContainText(
+      "La saison « 2026-2027 » redeviendra la saison en cours, et modifiable.",
+    );
+    await expect(dialog).toContainText(
+      "Les niveaux du club sont conservés. Cette suppression est définitive.",
+    );
+    const field = dialog.getByLabel("Pour confirmer, tapez le nom de la saison", { exact: true });
+    const confirm = dialog.getByRole("button", { name: "Supprimer définitivement" });
+    await expect(field).toBeFocused();
+    await expect(confirm).toBeDisabled();
+    await field.fill("2027-202");
+    await expect(confirm).toBeDisabled();
+    // « Annuler » ferme sans rien faire, le focus revient au bouton.
+    const trigger = page.getByRole("button", { name: "Supprimer la saison" });
+    await dialog.getByRole("button", { name: "Annuler", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    const seasons = page.getByRole("table", { name: "Saisons" });
+    await expect(seasons.getByRole("row", { name: /2027-2028/ })).toContainText("En cours");
+    // Échap aussi.
+    dialog = await openSeasonDeletion(page, "2027-2028");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+
+    dialog = await openSeasonDeletion(page, "2027-2028");
+    const name = dialog.getByLabel("Pour confirmer, tapez le nom de la saison", { exact: true });
+    await expect(name).toHaveValue("");
+    // Espaces de début et de fin ignorés.
+    await name.fill(" 2027-2028 ");
+    // Échec simulé : le message apparaît sous les boutons sans les déplacer.
+    const remove = dialog.getByRole("button", { name: "Supprimer définitivement" });
+    await failSeasonDeletions(page);
+    const before = await remove.boundingBox();
+    await remove.click();
+    await expect(dialog.getByRole("alert")).toHaveText(/Suppression refusée \(test\)/);
+    expect(await remove.boundingBox()).toEqual(before);
+    await expect(remove).toBeEnabled();
+    await failSeasonDeletions(page, false);
+    await remove.click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByTestId("toast")).toHaveText("Saison « 2027-2028 » supprimée");
+
+    // 2026-2027 est de nouveau la saison en cours, modifiable, avec tout son contenu.
+    await expect(seasons.getByRole("row")).toHaveCount(2);
+    await expect(seasons.getByRole("row", { name: /2026-2027/ })).toContainText("En cours");
+    await expect(page.getByRole("heading", { name: "Toutes les saisons" })).toBeFocused();
+    await expect(page.getByText("Saison en cours", { exact: true })).toBeVisible();
+    await expect(page.getByTestId("read-only-banner")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Nouvelle saison" })).toBeVisible();
+    await tab(page, "Fermetures").click();
+    await expect(page.getByText("Vacances de la Toussaint")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Nouvelle fermeture" })).toBeVisible();
+    await tab(page, "Élèves").click();
+    await expect(page.getByTestId("student-count")).toHaveText("8 élèves");
+    await page.getByRole("button", { name: "Supprimer Test Tom" }).click();
+    await page
+      .getByRole("dialog", { name: "Supprimer Test Tom ?" })
+      .getByRole("button", { name: "Supprimer" })
+      .click();
+    await expect(page.getByTestId("student-count")).toHaveText("7 élèves");
+
+    // Planning de 2026-2027 : tel qu'en fin de saison, modifiable.
+    expect(await readLessons(page)).toContainEqual(
+      expect.objectContaining({ group: "Galaxie vert", weekday: 1, startTime: "10:00" }),
+    );
+    await goToPlanning(page);
+    await expect(page.getByTestId("planning-read-only")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Nouveau cours" })).toBeVisible();
+  });
+
+  test("supprime une saison terminée depuis sa fiche : retour à la saison en cours", async ({
+    page,
+  }) => {
+    await duplicateClub(page);
+    await viewSeason(page, "2026-2027 (terminée)");
+    await expect(page.getByTestId("read-only-banner")).toContainText("2026-2027");
+
+    const dialog = await openSeasonDeletion(page, "2026-2027");
+    // Élèves recopiés dans 2027-2028 : aucun n'est perdu ; la saison en cours ne change pas.
+    await expect(dialog.getByTestId("season-deletion-summary")).toHaveText(
+      "Seront supprimés : 2 courts, 3 moniteurs, 4 groupes, 8 élèves, 2 cours, 1 fermeture",
+    );
+    await expect(dialog).toHaveAccessibleDescription(/Les niveaux du club sont conservés\./);
+    await expect(dialog).not.toContainText("redeviendra");
+    await expect(dialog).not.toContainText("plus de saison");
+    await dialog
+      .getByLabel("Pour confirmer, tapez le nom de la saison", { exact: true })
+      .fill("2026-2027");
+    await dialog.getByRole("button", { name: "Supprimer définitivement" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByTestId("toast")).toHaveText("Saison « 2026-2027 » supprimée");
+
+    // Retour à la saison en cours ; la saison terminée a disparu.
+    await expect(page.getByTestId("read-only-banner")).toHaveCount(0);
+    await expect(page.getByText("Saison en cours", { exact: true })).toBeVisible();
+    const seasons = page.getByRole("table", { name: "Saisons" });
+    await expect(seasons.getByRole("row")).toHaveCount(2);
+    await expect(seasons.getByRole("row", { name: /2027-2028/ })).toContainText("En cours");
+    await expect(seasons.getByRole("row", { name: /2026-2027/ })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Toutes les saisons" })).toBeFocused();
+    await expect(page.getByLabel("Saison affichée", { exact: true }).locator("option")).toHaveText([
+      "2027-2028 (en cours)",
+    ]);
+    await tab(page, "Élèves").click();
+    await expect(page.getByTestId("student-count")).toHaveText("8 élèves");
+  });
+
+  test("supprime la seule saison : retour à l'accueil", async ({ page }) => {
+    await createSeason(page);
+    await seedPlanning(page, club);
+
+    const dialog = await openSeasonDeletion(page, "2026-2027");
+    await expect(dialog.getByTestId("season-deletion-summary")).toHaveText(
+      "Seront supprimés : 2 courts, 3 moniteurs, 4 groupes, 8 élèves, 2 cours, 1 fermeture" +
+        "dont 8 inscrits dans aucune autre saison : leurs fiches seront perdues",
+    );
+    await expect(dialog).toContainText("Le club n'aura plus de saison : il faudra en créer une.");
+    const confirm = dialog.getByRole("button", { name: "Supprimer définitivement" });
+    await dialog
+      .getByLabel("Pour confirmer, tapez le nom de la saison", { exact: true })
+      .fill("2026-2027");
+    await expect(confirm).toBeEnabled();
+    await confirm.click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByTestId("toast")).toHaveText("Saison « 2026-2027 » supprimée");
+
+    // Accueil « Avant de construire le planning », plus aucune saison.
+    await expect(page).toHaveURL(/#\/planning$/);
+    await expect(guidanceWelcome(page)).toBeVisible();
+    const welcomeTitle = guidanceWelcome(page).getByRole("heading", {
+      name: "Avant de construire le planning",
+    });
+    await expect(welcomeTitle).toBeFocused();
+    // Demande de focus consommée : un rechargement ne la rejoue pas.
+    await expect.poll(() => page.evaluate(() => window.history.state?.usr ?? null)).toBeNull();
+    await page.reload();
+    await expect(welcomeTitle).toBeVisible();
+    await expect(welcomeTitle).not.toBeFocused();
+    await nav(page, "Le club").click();
+    await tab(page, "Saison").click();
+    await expect(page.getByRole("form", { name: "Saison" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Créer la saison" })).toBeVisible();
+    await expect(page.getByRole("table", { name: "Saisons" })).toHaveCount(0);
   });
 });
 

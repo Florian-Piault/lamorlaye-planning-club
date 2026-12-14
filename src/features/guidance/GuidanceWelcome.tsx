@@ -1,10 +1,13 @@
 import { Check } from "lucide-react";
-import type { ReactNode } from "react";
-import { Link } from "react-router";
+import { type ReactNode, useEffect, useRef } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { CLUB_STEPS, type Guidance, stepAction, stepLabel } from "@/domain/guidance";
 import { cn } from "@/lib/utils";
 import { type GuidanceState, STEP_PATHS } from "./GuidanceProvider";
+
+/** État de navigation qui place le focus sur le titre de l'accueil. */
+export const WELCOME_FOCUS = "guidance-welcome";
 
 /**
  * Accueil « Avant de construire le planning » (spec UX v1.1), à la place des
@@ -14,13 +17,32 @@ import { type GuidanceState, STEP_PATHS } from "./GuidanceProvider";
  */
 export function GuidanceWelcome({ guidance }: { guidance: Guidance }) {
   const steps = guidance.steps.filter((s) => CLUB_STEPS.includes(s.key));
+  // Arrivée demandée sur l'accueil (suppression de la seule saison) : son titre prend le focus.
+  // L'état de navigation est ensuite retiré : ni rechargement ni retour arrière ne le rejouent.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const title = useRef<HTMLHeadingElement>(null);
+  const focusRequested = (location.state as { focus?: string } | null)?.focus === WELCOME_FOCUS;
+  useEffect(() => {
+    if (!focusRequested) return;
+    title.current?.focus();
+    navigate(
+      { pathname: location.pathname, search: location.search, hash: location.hash },
+      { replace: true, state: null },
+    );
+  }, [focusRequested, navigate, location.pathname, location.search, location.hash]);
   return (
     <section
       aria-labelledby="guidance-welcome"
       data-testid="guidance-welcome"
       className="mx-auto mt-6 w-full max-w-lg rounded-xl border p-6"
     >
-      <h2 id="guidance-welcome" className="font-semibold text-lg">
+      <h2
+        id="guidance-welcome"
+        ref={title}
+        tabIndex={-1}
+        className="font-semibold text-lg outline-none"
+      >
         Avant de construire le planning
       </h2>
       <p className="mt-1 text-muted-foreground text-sm">

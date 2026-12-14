@@ -98,6 +98,7 @@ Club de démonstration minimal : saison 2026-2027 (lundi → samedi, 8h–22h), 
 |---|---|---|---|---|
 | 7.1 | Duplication de la saison, modification de la nouvelle : l'ancienne (archivée) est inchangée et non modifiable depuis tous les écrans. | | | |
 | 7.2 | Export des données d'un élève (dialogue « Enregistrer sous ») et suppression définitive, y compris dans les saisons archivées. | | | |
+| 7.3 | Suppression d'une saison sur la base de l'application installée (SQLite 3.46, écritures groupées par la commande Rust `db_batch`), après une sauvegarde : 1) dupliquer une saison remplie (cours en deux versions par « Appliquer à partir de », fermeture, indisponibilité datée), puis supprimer la saison en cours (nom retapé) : la précédente redevient « En cours », modifiable, avec ses cours, fermetures et élèves ; 2) dupliquer à nouveau, afficher la saison terminée et la supprimer : la saison en cours est inchangée, la saison terminée disparaît de la liste et du sélecteur. Fermer et rouvrir l'application : même état. | | | |
 
 ## 8. Nouveautés de la v1.1 (lot L16)
 

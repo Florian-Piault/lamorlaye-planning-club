@@ -44,6 +44,7 @@ describe("base de données", () => {
       "lesson_exceptions",
       "lessons",
       "levels",
+      "season_deletions",
       "seasons",
       "student_availabilities",
       "student_erasures",
