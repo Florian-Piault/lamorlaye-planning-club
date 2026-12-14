@@ -1,5 +1,5 @@
 import { Copy, Eye, Plus } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useSeason } from "@/app/season";
 import { useToast } from "@/components/feedback/Toast";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +20,7 @@ import { createSeason, duplicateSeason, updateSeason } from "@/db/repositories/s
 import type { Season } from "@/db/schema";
 import { type DuplicationSummary, nextSeasonValues } from "@/domain/seasonDuplication";
 import { formatDate, WEEKDAYS } from "@/domain/time";
+import { DeleteSeasonSection } from "./DeleteSeason";
 import { defaultSeasonValues, SeasonForm, seasonValues } from "./SeasonForm";
 
 export function SeasonTab() {
@@ -27,6 +28,8 @@ export function SeasonTab() {
   const { season, activeSeason, seasons, readOnly, loading, reload, selectSeason } = useSeason();
   const toast = useToast();
   const [creating, setCreating] = useState(false);
+  /** Focus après la suppression d'une saison : la liste des saisons restantes. */
+  const seasonsHeading = useRef<HTMLHeadingElement>(null);
 
   if (loading) return <p className="text-muted-foreground text-sm">Chargement…</p>;
 
@@ -59,7 +62,7 @@ export function SeasonTab() {
   return (
     <div className="flex flex-col gap-6">
       {readOnly ? (
-        <ArchivedSeasonCard season={season} />
+        <ArchivedSeasonCard season={season} onDeleted={() => seasonsHeading.current?.focus()} />
       ) : (
         <Card className="max-w-3xl">
           <CardHeader>
@@ -79,13 +82,20 @@ export function SeasonTab() {
                 toast.success("Modifications enregistrées.");
               }}
             />
+            <DeleteSeasonSection
+              key={`delete-${season.id}`}
+              season={season}
+              onDeleted={() => seasonsHeading.current?.focus()}
+            />
           </CardContent>
         </Card>
       )}
 
       <section className="flex max-w-3xl flex-col gap-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Toutes les saisons</h2>
+          <h2 ref={seasonsHeading} tabIndex={-1} className="font-semibold outline-none">
+            Toutes les saisons
+          </h2>
           {!readOnly && (
             <Button variant="outline" onClick={() => setCreating(true)}>
               <Plus aria-hidden />
@@ -176,7 +186,7 @@ function describeSummary(name: string, summary: DuplicationSummary): string {
 }
 
 /** Saison archivée : consultation seule de ses réglages. */
-function ArchivedSeasonCard({ season }: { season: Season }) {
+function ArchivedSeasonCard({ season, onDeleted }: { season: Season; onDeleted: () => void }) {
   const days = WEEKDAYS.filter((d) => season.displayedDays.includes(d.value))
     .map((d) => d.label.toLowerCase())
     .join(", ");
@@ -211,6 +221,7 @@ function ArchivedSeasonCard({ season }: { season: Season }) {
             enfants {season.childGroupSize}, adultes {season.adultGroupSize}
           </dd>
         </dl>
+        <DeleteSeasonSection key={`delete-${season.id}`} season={season} onDeleted={onDeleted} />
       </CardContent>
     </Card>
   );

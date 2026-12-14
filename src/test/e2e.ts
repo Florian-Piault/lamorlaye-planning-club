@@ -182,6 +182,20 @@ export async function archiveActiveSeason(): Promise<void> {
 }
 
 /**
+ * Fait échouer (ou réussir à nouveau, `fail = false`) toute suppression de
+ * saison en base : échec d'enregistrement simulé de « Supprimer la saison ».
+ */
+export async function failSeasonDeletions(fail: boolean): Promise<void> {
+  const { driver } = await openAppDatabase();
+  await driver.run(
+    fail
+      ? `CREATE TRIGGER e2e_season_deletion_fails BEFORE INSERT ON season_deletions
+         BEGIN SELECT RAISE(ABORT, 'Suppression refusée (test).'); END`
+      : "DROP TRIGGER e2e_season_deletion_fails",
+  );
+}
+
+/**
  * Ralentit les écritures groupées de l'application (`db.batch`, dont celle des
  * plages d'un élève) : un geste fait pendant une écriture en cours.
  */

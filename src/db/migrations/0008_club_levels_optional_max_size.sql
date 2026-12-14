@@ -153,6 +153,11 @@ INSERT INTO `__new_lesson_exceptions`("id", "season_id", "kind", "lesson_id", "o
 -- Plus aucune table ne désigne les anciennes : leur suppression n'efface rien d'autre.
 DROP TABLE `lesson_exceptions`;
 --> statement-breakpoint
+-- Supprimer `lessons` vide d'abord `previous_lesson_id` (ON DELETE SET NULL sur elle-même), ce
+-- que `lessons_archived_update` refuserait dans une saison archivée : il est retiré avant (il
+-- disparaîtrait avec la table, et il est recréé plus bas).
+DROP TRIGGER `lessons_archived_update`;
+--> statement-breakpoint
 DROP TABLE `lessons`;
 --> statement-breakpoint
 DROP TABLE `group_students`;

@@ -346,6 +346,20 @@ export const studentErasures = sqliteTable("student_erasures", {
   ...timestamps,
 });
 
+/**
+ * Suppressions de saison en cours (§8.1), sur le modèle de `student_erasures` :
+ * la saison est inscrite ici, supprimée avec ses lignes (saison terminée
+ * comprise), la saison terminée la plus récente éventuellement remise en
+ * cours, puis l'inscription retirée, dans la même transaction (migration
+ * `0013_season_deletions`). Identifiant de saison sans clé étrangère : la
+ * saison est supprimée.
+ */
+export const seasonDeletions = sqliteTable("season_deletions", {
+  id: id(),
+  seasonId: text().notNull(),
+  ...timestamps,
+});
+
 // ---------------------------------------------------------------------------
 // 3.6 Cours (semaine type)
 // ---------------------------------------------------------------------------

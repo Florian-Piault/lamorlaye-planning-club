@@ -246,6 +246,13 @@ test.describe("garde des modales", () => {
     await expect(confirm.getByRole("button", { name: "Annuler" })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(confirm).toBeHidden();
+    // Fermée sans supprimer (Échap ou « Annuler ») : le focus revient au bouton.
+    const deleteCourt = page.getByRole("button", { name: "Supprimer Court 2" });
+    await expect(deleteCourt).toBeFocused();
+    await deleteCourt.click();
+    await confirm.getByRole("button", { name: "Annuler" }).click();
+    await expect(confirm).toBeHidden();
+    await expect(deleteCourt).toBeFocused();
 
     await tab(page, "Élèves").click();
     await page.getByRole("button", { name: "Nouvel élève" }).click();

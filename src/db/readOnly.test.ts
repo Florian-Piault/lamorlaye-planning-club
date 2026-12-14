@@ -47,7 +47,7 @@ import {
 } from "./repositories/instructors";
 import { deleteLevel, listLevels } from "./repositories/levels";
 import { loadPlanningState, persistCommand, persistRevert } from "./repositories/planning";
-import { duplicateSeason, updateSeason } from "./repositories/seasons";
+import { deleteSeason, duplicateSeason, updateSeason } from "./repositories/seasons";
 import { loadImportContext, persistImport } from "./repositories/studentImport";
 import {
   createStudent,
@@ -138,6 +138,19 @@ describe("saison archivée en lecture seule : repositories", () => {
       }),
     );
     await expectReadOnly(() => db.delete(seasons).where(eq(seasons.id, archived.id)));
+    // Ni remise en cours hors suppression de la saison en cours.
+    await db.delete(seasons).where(eq(seasons.id, active.id));
+    await expectReadOnly(() =>
+      db.update(seasons).set({ status: "active" }).where(eq(seasons.id, archived.id)),
+    );
+  });
+
+  it("seule la suppression de la saison entière est permise (§8.1)", async () => {
+    await deleteSeason(db, archived.id);
+    expect(await db.select().from(seasons)).toEqual([
+      expect.objectContaining({ id: active.id, status: "active" }),
+    ]);
+    expect(await db.select().from(students).where(eq(students.seasonId, archived.id))).toEqual([]);
   });
 
   it("refuse les écritures sur les courts", async () => {

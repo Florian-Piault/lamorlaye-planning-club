@@ -1,6 +1,11 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, ne } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import type { SeasonCounts } from "@/domain/guidance";
+import {
+  type SeasonDeletionCounts,
+  seasonToReactivate,
+  studentsInNoOtherSeason,
+} from "@/domain/seasonDeletion";
 import {
   type DuplicationContext,
   type DuplicationSummary,
@@ -12,6 +17,7 @@ import {
 import type { SeasonInput } from "@/domain/validation";
 import type { Db } from "../client";
 import {
+  closures,
   courts,
   groupStudents,
   groups,
@@ -21,6 +27,7 @@ import {
   lessons,
   levels,
   type Season,
+  seasonDeletions,
   seasons,
   studentAvailabilities,
   students,
@@ -77,6 +84,77 @@ export async function countSeasonContents(db: Db, seasonId: string): Promise<Sea
     students: studentCount,
     lessons: lessonCount + oneOffCount,
   };
+}
+
+/**
+ * Récapitulatif de la suppression d'une saison (§8.1) : ses fiches, ses cours
+ * du planning habituel (les changements d'une semaine précise ne sont pas
+ * comptés à part), ses fermetures, et ses élèves inscrits dans aucune autre
+ * saison (règle des doublons, `studentsInNoOtherSeason`).
+ */
+export async function countSeasonDeletion(db: Db, seasonId: string): Promise<SeasonDeletionCounts> {
+  const inSeason = (table: typeof courts | typeof instructors | typeof groups | typeof closures) =>
+    countWhere(db, table, eq(table.seasonId, seasonId));
+  const identity = {
+    lastName: students.lastName,
+    firstName: students.firstName,
+    birthDate: students.birthDate,
+  };
+  const [courtCount, instructorCount, groupCount, closureCount, lessonCount, own, others] =
+    await Promise.all([
+      inSeason(courts),
+      inSeason(instructors),
+      inSeason(groups),
+      inSeason(closures),
+      countWhere(db, lessons, eq(lessons.seasonId, seasonId)),
+      db.select(identity).from(students).where(eq(students.seasonId, seasonId)),
+      db.select(identity).from(students).where(ne(students.seasonId, seasonId)),
+    ]);
+  return {
+    courts: courtCount,
+    instructors: instructorCount,
+    groups: groupCount,
+    students: own.length,
+    lessons: lessonCount,
+    closures: closureCount,
+    ownStudents: studentsInNoOtherSeason(own, others).length,
+  };
+}
+
+/**
+ * Supprime définitivement une saison, en cours ou terminée (§8.1), avec ses
+ * courts, moniteurs, groupes, élèves, planning habituel, changements d'une
+ * semaine précise et fermetures. Les niveaux et les autres saisons restent.
+ *
+ * Une seule transaction : la saison est inscrite dans `season_deletions`
+ * (exception au verrou des saisons terminées), les changements d'une semaine
+ * précise puis les cours sont supprimés (ils désignent courts, groupes et
+ * moniteurs sans cascade), puis la saison (le reste part en cascade). Si
+ * c'était la saison en cours, la saison terminée la plus récente repasse en
+ * cours, après la suppression (une seule saison en cours à la fois).
+ *
+ * @returns la saison remise en cours, ou `null`.
+ */
+export async function deleteSeason(db: Db, id: string): Promise<Season | null> {
+  const [season, all] = await Promise.all([getSeason(db, id), listSeasons(db)]);
+  if (!season) throw new Error("La saison à supprimer est introuvable.");
+  const next = seasonToReactivate(season, all);
+  await db.batch([
+    db.insert(seasonDeletions).values({ seasonId: id }),
+    db.delete(lessonExceptions).where(eq(lessonExceptions.seasonId, id)),
+    db.delete(lessons).where(eq(lessons.seasonId, id)),
+    db.delete(seasons).where(eq(seasons.id, id)),
+    ...(next
+      ? [
+          db
+            .update(seasons)
+            .set({ status: "active" as const })
+            .where(eq(seasons.id, next.id)),
+        ]
+      : []),
+    db.delete(seasonDeletions).where(eq(seasonDeletions.seasonId, id)),
+  ]);
+  return next ? ((await getSeason(db, next.id)) ?? null) : null;
 }
 
 /**

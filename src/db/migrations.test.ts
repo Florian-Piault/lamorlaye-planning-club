@@ -2,7 +2,7 @@
 import { readdirSync } from "node:fs";
 import initSqlJs from "sql.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { SqlDriver, SqlStatement } from "./driver";
+import type { SqlDriver, SqlRow, SqlStatement } from "./driver";
 import { openSqlJsDriver } from "./drivers/sqljs";
 import {
   bundledMigrations,
@@ -32,7 +32,11 @@ const SINCE_V1_0 = [
   "0010_season_group_sizes",
   "0011_student_drop_sex",
   "0012_level_age_range",
+  "0013_season_deletions",
 ];
+
+/** Migrations jusqu'à 0012 : comparaison des déclencheurs avant 0013, qui en recrée. */
+const UNTIL_0012 = bundledMigrations.filter((m) => m.tag < "0013");
 
 let driver: SqlDriver | undefined;
 
@@ -317,6 +321,7 @@ describe("migration 0006 : disponibilités des élèves", () => {
       "0010_season_group_sizes",
       "0011_student_drop_sex",
       "0012_level_age_range",
+      "0013_season_deletions",
     ]);
     expect(await dumpColumns(d, "students", studentColumns)).toEqual(before.students);
     expect(await dump(d, "group_students")).toEqual(before.memberships);
@@ -418,6 +423,7 @@ describe("migration 0007 : courts réservés aux cours", () => {
       "0010_season_group_sizes",
       "0011_student_drop_sex",
       "0012_level_age_range",
+      "0013_season_deletions",
     ]);
     expect(
       await d.query("SELECT id, name, status, displayed_days FROM seasons ORDER BY id"),
@@ -665,6 +671,43 @@ describe("migration 0008 : niveaux du club et effectif maximum facultatif", () =
     );
   });
 
+  it("migre une saison archivée qui a un cours en deux versions", async () => {
+    // Supprimer l'ancienne table `lessons` vide `previous_lesson_id` (ON DELETE SET NULL sur
+    // elle-même), ce que refusait `lessons_archived_update` dans une saison archivée.
+    const d = await v1Database([
+      { sql: "INSERT INTO courts (id, season_id, name) VALUES ('c0', 's1', 'Court 1')" },
+      {
+        sql: `INSERT INTO instructors (id, season_id, last_name, first_name, color, initials)
+              VALUES ('i0', 's1', 'Martin', 'Julie', '#2563EB', 'JM')`,
+      },
+      {
+        sql: `INSERT INTO lessons (id, season_id, weekday, start_time, duration_minutes, court_id,
+                group_id, instructor_id, effective_from, effective_to, previous_lesson_id)
+              VALUES ('a1', 's1', 3, '14:00', 60, 'c0', 'g1', 'i0', '2025-09-01', '2025-12-31', NULL),
+                     ('a2', 's1', 3, '15:00', 60, 'c0', 'g1', 'i0', '2026-01-01', NULL, 'a1')`,
+      },
+    ]);
+    driver = d;
+    await migrate(d, before0008);
+    const lessonsBefore = await dump(d, "lessons");
+
+    expect(
+      await migrate(
+        d,
+        bundledMigrations.filter((m) => m.tag <= TAG),
+      ),
+    ).toEqual([TAG]);
+    expect(await dump(d, "lessons")).toEqual(lessonsBefore);
+    await expect(
+      d.run("UPDATE lessons SET previous_lesson_id = NULL WHERE id = 'a2'"),
+    ).rejects.toThrow(/lecture seule/);
+    // Puis jusqu'à la dernière migration.
+    await migrate(d);
+    expect(await d.query("SELECT previous_lesson_id FROM lessons WHERE id = 'a2'")).toEqual([
+      ["a1"],
+    ]);
+  });
+
   it("n'ajoute pas en double un niveau du club déjà créé", async () => {
     const d = await openSqlJsDriver();
     driver = d;
@@ -799,7 +842,8 @@ describe("migration 0010 : taille des groupes", () => {
     expect(before.seasons).toHaveLength(2);
     expect(before.memberships).toHaveLength(3);
 
-    expect(await migrate(d)).toEqual([
+    // Jusqu'à 0012 : 0013 recrée des déclencheurs (voir « migration 0013 »).
+    expect(await migrate(d, UNTIL_0012)).toEqual([
       "0010_season_group_sizes",
       "0011_student_drop_sex",
       "0012_level_age_range",
@@ -883,7 +927,8 @@ describe("migration 0011 : retrait du sexe de l'élève", () => {
       expect.arrayContaining(["students_archived_update", "group_students_archived_delete"]),
     );
 
-    expect(await migrate(d)).toEqual([
+    // Jusqu'à 0012 : 0013 recrée des déclencheurs (voir « migration 0013 »).
+    expect(await migrate(d, UNTIL_0012)).toEqual([
       "0010_season_group_sizes",
       "0011_student_drop_sex",
       "0012_level_age_range",
@@ -952,7 +997,7 @@ describe("migration 0012 : tranche d'âge des niveaux", () => {
     // Niveaux utilisés : une table recréée ôterait leur niveau aux groupes et aux élèves.
     expect(await d.query("SELECT count(*) FROM groups WHERE level_id IS NOT NULL")).toEqual([[2]]);
 
-    expect(await migrate(d)).toEqual(["0012_level_age_range"]);
+    expect(await migrate(d, UNTIL_0012)).toEqual(["0012_level_age_range"]);
 
     expect(await dumpColumns(d, "levels", levelColumns)).toEqual(before.levels);
     expect(await d.query("SELECT min_age, max_age FROM levels")).toEqual(
@@ -980,5 +1025,229 @@ describe("migration 0012 : tranche d'âge des niveaux", () => {
     expect(await d.query("SELECT min_age, max_age FROM levels WHERE id = ?", [id])).toEqual([
       [3, 4],
     ]);
+  });
+});
+
+describe("migration 0013 : suppression d'une saison", () => {
+  const readOnly = /Saison archivée : lecture seule\./;
+
+  /**
+   * Base 1.4.0 (migrations 0000 à 0012), remplie en 1.4.0 : données v1.0 (2025-2026 terminée,
+   * 2026-2027 en cours), plus, dans la saison terminée, un court, un moniteur (plage et
+   * indisponibilité datée), un cours en deux versions, un changement d'une semaine précise, une
+   * fermeture et une plage d'élève.
+   */
+  async function v1_4Database(): Promise<SqlDriver> {
+    const d = await openSqlJsDriver();
+    await migrate(d, UNTIL_0012);
+    const [[level]] = (await d.query("SELECT id FROM levels ORDER BY sort_order")) as [[string]];
+    await d.batch(
+      v1Data(level, [
+        { sql: "INSERT INTO courts (id, season_id, name) VALUES ('c1', 's1', 'Court 1')" },
+        {
+          sql: `INSERT INTO instructors (id, season_id, last_name, first_name, color, initials)
+                VALUES ('i1', 's1', 'Martin', 'Julie', '#1D4ED8', 'JM')`,
+        },
+        {
+          sql: `INSERT INTO instructor_availabilities (id, instructor_id, weekday, start_time, end_time)
+                VALUES ('a1', 'i1', 1, '16:00', '21:00')`,
+        },
+        {
+          sql: `INSERT INTO instructor_unavailabilities (id, instructor_id, starts_at, ends_at)
+                VALUES ('u1', 'i1', '2025-11-02T00:00', '2025-11-03T00:00')`,
+        },
+        {
+          sql: `INSERT INTO lessons (id, season_id, weekday, start_time, duration_minutes, court_id,
+                  group_id, instructor_id, effective_from, effective_to, previous_lesson_id)
+                VALUES ('l1', 's1', 1, '17:00', 60, 'c1', 'g1', 'i1', '2025-09-01', '2026-01-04', NULL),
+                       ('l2', 's1', 2, '17:00', 60, 'c1', 'g1', 'i1', '2026-01-05', NULL, 'l1')`,
+        },
+        {
+          sql: `INSERT INTO lesson_exceptions (id, season_id, kind, lesson_id, occurrence_date,
+                  cancellation_reason)
+                VALUES ('x1', 's1', 'cancellation', 'l2', '2026-01-12', 'rain')`,
+        },
+        {
+          sql: `INSERT INTO closures (id, season_id, label, start_date, end_date)
+                VALUES ('f1', 's1', 'Noël', '2025-12-20', '2026-01-04')`,
+        },
+        {
+          sql: `INSERT INTO student_availabilities (id, student_id, weekday, start_time, end_time)
+                VALUES ('p1', 'e1', 3, '14:00', '18:00')`,
+        },
+      ]),
+    );
+    return d;
+  }
+
+  /** Tables rattachées à une saison, et la table des niveaux. */
+  const TABLES = [
+    "seasons",
+    "courts",
+    "instructors",
+    "instructor_availabilities",
+    "instructor_unavailabilities",
+    "groups",
+    "students",
+    "student_availabilities",
+    "group_students",
+    "lessons",
+    "lesson_exceptions",
+    "closures",
+    "levels",
+  ];
+  const dumpAll = async (d: SqlDriver): Promise<Record<string, SqlRow[]>> =>
+    Object.fromEntries(await Promise.all(TABLES.map(async (t) => [t, await dump(d, t)])));
+  const count = async (d: SqlDriver, table: string) =>
+    ((await d.query(`SELECT count(*) FROM ${table}`)) as [[number]])[0][0];
+
+  it("ajoute la table vide sans toucher aux données ni aux déclencheurs d'insertion", async () => {
+    const d = await v1_4Database();
+    driver = d;
+    const before = { data: await dumpAll(d), triggers: await triggers(d) };
+    expect(before.data.lessons).toHaveLength(2);
+
+    expect(await migrate(d)).toEqual(["0013_season_deletions"]);
+
+    expect(await dumpAll(d)).toEqual(before.data);
+    expect(await d.query("SELECT count(*) FROM season_deletions")).toEqual([[0]]);
+    const after = await triggers(d);
+    // Mêmes déclencheurs ; seuls ceux de suppression, et ceux de modification des saisons et
+    // des cours, changent de définition.
+    expect(after.map(([name]) => name)).toEqual(before.triggers.map(([name]) => name));
+    const changed = after
+      .filter(([name, sql]) => before.triggers.find(([n]) => n === name)?.[1] !== sql)
+      .map(([name]) => String(name));
+    expect(changed.sort()).toEqual(
+      [
+        "closures_archived_delete",
+        "courts_archived_delete",
+        "group_students_archived_delete",
+        "groups_archived_delete",
+        "instructor_availabilities_archived_delete",
+        "instructor_unavailabilities_archived_delete",
+        "instructors_archived_delete",
+        "lesson_exceptions_archived_delete",
+        "lessons_archived_delete",
+        "lessons_archived_update",
+        "seasons_archived_delete",
+        "seasons_archived_update",
+        "student_availabilities_archived_delete",
+        "students_archived_delete",
+      ].sort(),
+    );
+    expect(await d.query("PRAGMA foreign_key_check")).toEqual([]);
+    expect(await d.query("PRAGMA integrity_check")).toEqual([["ok"]]);
+  });
+
+  it("une saison terminée reste protégée hors suppression", async () => {
+    const d = await v1_4Database();
+    driver = d;
+    await migrate(d);
+    const before = await dumpAll(d);
+
+    // Ni suppression de la saison ni de ses lignes.
+    for (const statement of [
+      "DELETE FROM seasons WHERE id = 's1'",
+      "DELETE FROM courts WHERE id = 'c1'",
+      "DELETE FROM instructors WHERE id = 'i1'",
+      "DELETE FROM instructor_availabilities WHERE id = 'a1'",
+      "DELETE FROM instructor_unavailabilities WHERE id = 'u1'",
+      "DELETE FROM groups WHERE id = 'g1'",
+      "DELETE FROM students WHERE id = 'e1'",
+      "DELETE FROM student_availabilities WHERE id = 'p1'",
+      "DELETE FROM group_students WHERE id = 'm1'",
+      "DELETE FROM lesson_exceptions WHERE id = 'x1'",
+      "DELETE FROM lessons WHERE id = 'l2'",
+      "DELETE FROM closures WHERE id = 'f1'",
+      "UPDATE lessons SET previous_lesson_id = NULL WHERE id = 'l2'",
+    ]) {
+      await expect(d.run(statement), statement).rejects.toThrow(readOnly);
+    }
+    // Pas de remise en cours, même sans autre saison en cours (index unique hors de cause).
+    await d.run("DELETE FROM seasons WHERE id = 's2'");
+    await expect(d.run("UPDATE seasons SET status = 'active' WHERE id = 's1'")).rejects.toThrow(
+      readOnly,
+    );
+    // La suppression d'une autre saison n'ouvre que le passage « en cours » de celle-ci,
+    // sans autre changement, et ne permet pas d'en supprimer les lignes.
+    await expect(
+      d.batch([
+        { sql: "INSERT INTO season_deletions (id, season_id) VALUES ('d1', 's2')" },
+        { sql: "UPDATE seasons SET status = 'active', name = 'Autre' WHERE id = 's1'" },
+      ]),
+    ).rejects.toThrow(readOnly);
+    await expect(
+      d.batch([
+        { sql: "INSERT INTO season_deletions (id, season_id) VALUES ('d1', 's2')" },
+        { sql: "UPDATE seasons SET name = 'Autre' WHERE id = 's1'" },
+      ]),
+    ).rejects.toThrow(readOnly);
+    await expect(
+      d.batch([
+        { sql: "INSERT INTO season_deletions (id, season_id) VALUES ('d1', 's2')" },
+        { sql: "DELETE FROM students WHERE id = 'e1'" },
+      ]),
+    ).rejects.toThrow(readOnly);
+    // Pendant sa propre suppression, un cours n'admet que la version précédente vidée.
+    await expect(
+      d.batch([
+        { sql: "INSERT INTO season_deletions (id, season_id) VALUES ('d1', 's1')" },
+        { sql: "UPDATE lessons SET previous_lesson_id = NULL, note = 'x' WHERE id = 'l2'" },
+      ]),
+    ).rejects.toThrow(readOnly);
+    await expect(
+      d.batch([
+        { sql: "INSERT INTO season_deletions (id, season_id) VALUES ('d1', 's1')" },
+        { sql: "UPDATE lessons SET weekday = 3 WHERE id = 'l1'" },
+      ]),
+    ).rejects.toThrow(readOnly);
+    // Refus annulés en bloc : rien n'a changé, hormis la saison en cours supprimée.
+    const after = await dumpAll(d);
+    expect(after).toEqual({
+      ...before,
+      seasons: before.seasons?.filter(([id]) => id === "s1"),
+      groups: before.groups?.filter(([id]) => id === "g1"),
+      students: before.students?.filter(([id]) => id === "e1"),
+      group_students: before.group_students?.filter(([id]) => id === "m1"),
+    });
+    expect(await count(d, "season_deletions")).toBe(0);
+  });
+
+  it("autorise la suppression d'une saison inscrite et la remise en cours de la précédente", async () => {
+    const d = await v1_4Database();
+    driver = d;
+    await migrate(d);
+    const levels = await dump(d, "levels");
+
+    // Saison en cours supprimée, saison terminée remise en cours, en une transaction.
+    await d.batch([
+      { sql: "INSERT INTO season_deletions (id, season_id) VALUES ('d1', 's2')" },
+      { sql: "DELETE FROM lesson_exceptions WHERE season_id = 's2'" },
+      { sql: "DELETE FROM lessons WHERE season_id = 's2'" },
+      { sql: "DELETE FROM seasons WHERE id = 's2'" },
+      { sql: "UPDATE seasons SET status = 'active' WHERE id = 's1'" },
+      { sql: "DELETE FROM season_deletions WHERE id = 'd1'" },
+    ]);
+    expect(await d.query("SELECT id, status FROM seasons")).toEqual([["s1", "active"]]);
+    expect(await d.query("SELECT id FROM students ORDER BY id")).toEqual([["e1"]]);
+    // De nouveau en cours : modifiable.
+    await d.run("UPDATE seasons SET name = '2025-2026 bis' WHERE id = 's1'");
+    await d.run("UPDATE seasons SET status = 'archived' WHERE id = 's1'");
+
+    // Saison terminée supprimée : changements d'une semaine précise, cours (version
+    // précédente vidée en chemin), puis la saison et tout le reste en cascade.
+    await d.batch([
+      { sql: "INSERT INTO season_deletions (id, season_id) VALUES ('d2', 's1')" },
+      { sql: "DELETE FROM lesson_exceptions WHERE season_id = 's1'" },
+      { sql: "DELETE FROM lessons WHERE season_id = 's1'" },
+      { sql: "DELETE FROM seasons WHERE id = 's1'" },
+      { sql: "DELETE FROM season_deletions WHERE id = 'd2'" },
+    ]);
+    for (const table of TABLES.filter((t) => t !== "levels")) {
+      expect(await count(d, table), table).toBe(0);
+    }
+    expect(await dump(d, "levels")).toEqual(levels);
+    expect(await count(d, "season_deletions")).toBe(0);
   });
 });
