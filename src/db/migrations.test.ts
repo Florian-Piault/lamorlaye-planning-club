@@ -671,6 +671,43 @@ describe("migration 0008 : niveaux du club et effectif maximum facultatif", () =
     );
   });
 
+  it("migre une saison archivée qui a un cours en deux versions", async () => {
+    // Supprimer l'ancienne table `lessons` vide `previous_lesson_id` (ON DELETE SET NULL sur
+    // elle-même), ce que refusait `lessons_archived_update` dans une saison archivée.
+    const d = await v1Database([
+      { sql: "INSERT INTO courts (id, season_id, name) VALUES ('c0', 's1', 'Court 1')" },
+      {
+        sql: `INSERT INTO instructors (id, season_id, last_name, first_name, color, initials)
+              VALUES ('i0', 's1', 'Martin', 'Julie', '#2563EB', 'JM')`,
+      },
+      {
+        sql: `INSERT INTO lessons (id, season_id, weekday, start_time, duration_minutes, court_id,
+                group_id, instructor_id, effective_from, effective_to, previous_lesson_id)
+              VALUES ('a1', 's1', 3, '14:00', 60, 'c0', 'g1', 'i0', '2025-09-01', '2025-12-31', NULL),
+                     ('a2', 's1', 3, '15:00', 60, 'c0', 'g1', 'i0', '2026-01-01', NULL, 'a1')`,
+      },
+    ]);
+    driver = d;
+    await migrate(d, before0008);
+    const lessonsBefore = await dump(d, "lessons");
+
+    expect(
+      await migrate(
+        d,
+        bundledMigrations.filter((m) => m.tag <= TAG),
+      ),
+    ).toEqual([TAG]);
+    expect(await dump(d, "lessons")).toEqual(lessonsBefore);
+    await expect(
+      d.run("UPDATE lessons SET previous_lesson_id = NULL WHERE id = 'a2'"),
+    ).rejects.toThrow(/lecture seule/);
+    // Puis jusqu'à la dernière migration.
+    await migrate(d);
+    expect(await d.query("SELECT previous_lesson_id FROM lessons WHERE id = 'a2'")).toEqual([
+      ["a1"],
+    ]);
+  });
+
   it("n'ajoute pas en double un niveau du club déjà créé", async () => {
     const d = await openSqlJsDriver();
     driver = d;

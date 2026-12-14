@@ -31,6 +31,12 @@
 | Bouton présent en consultation seule (saison terminée) | L38 | E: `saisons.spec.ts` « saisons › une saison archivée n'est modifiable par aucun écran » |
 | Seule saison supprimée : accueil « Avant de construire le planning », titre de l'accueil au focus, demande de focus non rejouée après un rechargement | L38 | E: `saisons.spec.ts` « suppression d'une saison › supprime la seule saison : retour à l'accueil » |
 
+## Correctifs
+
+| Critère | Tests |
+|---|---|
+| Mise à jour d'une base d'avant la 1.3 dont une saison terminée a un cours en deux versions : la migration des groupes (effectif maximum facultatif) aboutit, cours et lien vers la version précédente intacts, lecture seule gardée | V: `src/db/migrations.test.ts` « migration 0008 : niveaux du club et effectif maximum facultatif › migre une saison archivée qui a un cours en deux versions » |
+
 ## Non prouvé ou hors d'atteinte des tests
 
 - **Base de l'application installée** (SQLite 3.46, écritures groupées par `db_batch`) : migration et suppression vérifiées sous sql.js seulement ; dans l'application installée, M: 7.3.
