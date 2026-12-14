@@ -15,6 +15,7 @@ Toutes les évolutions notables de Kairos sont consignées ici. Le format suit [
 ### Corrigé
 
 - **Mise à jour depuis une version 1.2 ou plus ancienne** : elle échouait au démarrage si une saison terminée contenait un cours modifié « à partir d'une date » (cours en deux versions). Elle passe désormais, sans rien changer aux saisons ni aux cours.
+- **Clavier** : après « Annuler » ou Échap dans une demande de suppression (court, moniteur, élève, groupe…), le curseur revient sur le bouton « Supprimer » au lieu de se perdre en haut de la page.
 
 ## [1.4.0] - 2026-12-09
 

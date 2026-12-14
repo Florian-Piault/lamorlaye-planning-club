@@ -36,6 +36,7 @@
 | Critère | Tests |
 |---|---|
 | Mise à jour d'une base d'avant la 1.3 dont une saison terminée a un cours en deux versions : la migration des groupes (effectif maximum facultatif) aboutit, cours et lien vers la version précédente intacts, lecture seule gardée | V: `src/db/migrations.test.ts` « migration 0008 : niveaux du club et effectif maximum facultatif › migre une saison archivée qui a un cours en deux versions » |
+| Demande de suppression (court, moniteur, élève…) fermée sans supprimer (Échap, « Annuler ») : focus rendu au bouton « Supprimer » | E: `socle.spec.ts` « garde des modales › focus sur le premier champ, ou sur « Annuler » pour une suppression » |
 
 ## Non prouvé ou hors d'atteinte des tests
 

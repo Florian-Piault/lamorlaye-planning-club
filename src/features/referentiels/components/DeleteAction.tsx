@@ -1,5 +1,5 @@
 import { Archive, Trash2 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { ErrorAlert } from "@/components/form/Field";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -48,6 +48,13 @@ export function DeleteAction({
   const [usage, setUsage] = useState<Usage | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  // La fenêtre est démontée en se fermant (sans `close()` natif, qui rendrait le focus) :
+  // sans suppression (Annuler, Échap, croix), le focus revient au bouton.
+  const cancel = () => {
+    setUsage(null);
+    requestAnimationFrame(() => trigger.current?.focus());
+  };
 
   const start = async () => {
     setError(null);
@@ -83,6 +90,7 @@ export function DeleteAction({
   return (
     <>
       <Button
+        ref={trigger}
         type="button"
         variant={showLabel ? "outline" : "ghost"}
         size={showLabel ? "default" : "icon"}
@@ -98,11 +106,11 @@ export function DeleteAction({
       {usage !== null && (
         <Dialog
           open
-          onOpenChange={(open) => !open && setUsage(null)}
+          onOpenChange={(open) => !open && cancel()}
           title={`Supprimer ${name} ?`}
           footer={
             <>
-              <Button type="button" variant="outline" onClick={() => setUsage(null)}>
+              <Button type="button" variant="outline" onClick={cancel}>
                 Annuler
               </Button>
               {canArchive && onArchive && (
