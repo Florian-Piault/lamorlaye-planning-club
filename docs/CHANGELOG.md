@@ -14,6 +14,10 @@ Toutes les évolutions notables de Kairos sont consignées ici. Le format suit [
   - Les niveaux du club et les autres saisons ne changent pas ; un élève recopié d'une saison à l'autre garde sa fiche dans les autres saisons.
   - Si la saison supprimée était la saison en cours, la saison terminée la plus récente redevient la saison en cours, et modifiable. Si c'était la seule saison, Kairos revient à l'accueil « Avant de construire le planning ».
 
+### Modifié
+
+- **Systèmes** : Kairos est désormais proposé pour macOS (Mac à puce Apple) et Windows (installateur `.exe`, sans droits administrateur). Les installateurs Linux et `.msi` ne sont plus fournis.
+
 ### Corrigé
 
 - **Mise à jour depuis une version 1.2 ou plus ancienne** : elle échouait au démarrage si une saison terminée contenait un cours modifié « à partir d'une date » (cours en deux versions). Elle passe désormais, sans rien changer aux saisons ni aux cours.

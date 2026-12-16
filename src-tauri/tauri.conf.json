@@ -39,7 +39,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["app", "dmg", "msi", "nsis", "appimage", "deb"],
+    "targets": ["app", "dmg", "nsis"],
     "category": "Productivity",
     "shortDescription": "Planning des cours collectifs du club de tennis",
     "icon": [

@@ -5,7 +5,7 @@
 
 ## 1. Objet
 
-Application de bureau multiplateforme (macOS, Windows, Linux) permettant au responsable d'un club de tennis de construire et maintenir le planning des cours collectifs de la saison : constitution des groupes d'élèves, répartition des groupes entre moniteurs selon leurs disponibilités, affectation aux courts.
+Application de bureau multiplateforme (macOS, Windows) permettant au responsable d'un club de tennis de construire et maintenir le planning des cours collectifs de la saison : constitution des groupes d'élèves, répartition des groupes entre moniteurs selon leurs disponibilités, affectation aux courts.
 
 ### 1.1 Périmètre V1
 
@@ -417,8 +417,8 @@ Les onglets du club se suivent dans l'ordre Saison, Courts, Moniteurs, Niveaux, 
 ## 11. Exigences non fonctionnelles
 
 ### 11.1 Plateformes et installation
-- macOS (versions récentes, Apple Silicon), Windows 10/11, Linux (distributions courantes de type Ubuntu/Debian, Fedora).
-- Installateurs natifs : `.dmg` (macOS), `.msi` ou `.exe` (Windows), `.AppImage` et `.deb` (Linux). Installation sans droits administrateur si possible.
+- macOS (versions récentes, Apple Silicon), Windows 10/11. Linux et l'installateur `.msi` ne sont plus livrés depuis la 1.5.0.
+- Installateurs natifs : `.dmg` (macOS), `.exe` (Windows, installation sans droits administrateur).
 - Binaires non signés en V1, avec une notice d'installation ; signature prévue en cas de diffusion plus large (voir §12.2).
 
 ### 11.2 Hors ligne
@@ -480,7 +480,7 @@ Développement : un développeur assisté par Claude Code, principalement en Typ
 | Excel / CSV | **SheetJS CE** (installé depuis `cdn.sheetjs.com`, pas npm) + **PapaParse** | Lecture .xlsx/.xls/.ods et CSV (détection du séparateur et de l'encodage) ; exports. |
 | Tests | **Vitest** (domaine, composants avec Testing Library) + **Playwright** | Tests de bout en bout sur le front servi par Vite, la base étant remplacée par **sql.js** (SQLite en mémoire). Les tests de bout en bout dans Tauri même ne sont pas disponibles sur macOS. |
 | Outillage | **pnpm**, **Biome** (vérification et formatage) | Un seul projet, pas de monorepo. |
-| Build / CI | **GitHub Actions** + `tauri-action` | Matrice macOS (Apple Silicon), Windows, Linux → `.dmg`, `.msi`, `.AppImage`, `.deb`. |
+| Build / CI | **GitHub Actions** + `tauri-action` | Matrice macOS (Apple Silicon), Windows → `.dmg`, `.exe`. |
 
 ### 12.2 Contraintes d'implémentation
 
@@ -491,7 +491,7 @@ Développement : un développeur assisté par Claude Code, principalement en Typ
   - polices et ressources embarquées dans l'application.
 - **Sauvegardes** : copie cohérente de la base par `VACUUM INTO` vers un fichier horodaté à la fermeture et avant toute migration d'une base existante (§11.3, commande `backup_before_migration`, appelée par le front avant `migrate`). La restauration remplace le fichier après avoir sauvegardé l'état courant.
 - **Abstraction de la base** : l'accès SQLite passe par une interface unique, avec une implémentation Tauri (`tauri-plugin-sql`) et une implémentation sql.js pour les tests. Cela prépare aussi une future version web.
-- **Moteurs web** : WebKit (macOS), WebView2 (Windows) et WebKitGTK (Linux). Le glisser-déposer, les polices et l'impression sont à valider sur les trois en CI ou à la main avant chaque version.
+- **Moteurs web** : WebKit (macOS) et WebView2 (Windows). Le glisser-déposer, les polices et l'impression sont à valider sur les deux en CI ou à la main avant chaque version.
 - **Signature** : pas de signature en V1. La notice d'installation documente le contournement des alertes (macOS : clic droit puis « Ouvrir » ; Windows : « Informations complémentaires » puis « Exécuter quand même »). La signature (Apple Developer + Azure Trusted Signing) sera ajoutée en cas de diffusion plus large.
 
 ### 12.3 Organisation du code (indicative)
