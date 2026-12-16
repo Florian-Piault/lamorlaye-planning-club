@@ -4,6 +4,8 @@ Toutes les évolutions notables de Kairos sont consignées ici. Le format suit [
 
 ## [Non publié]
 
+## [1.5.0] - 2026-12-16
+
 ### Ajouté
 
 - **Supprimer une saison** : une saison créée par erreur (mauvaises dates, duplication ratée, saison d'essai) peut être supprimée, qu'elle soit en cours ou terminée. Le bouton « Supprimer la saison » se trouve en bas de la fiche de la saison affichée, dans Le club > Saison.
