@@ -1,6 +1,6 @@
 # Notice d'installation — Kairos
 
-> Version 1.1 — applicable à macOS, Windows et Linux.
+> Version 1.5 — applicable à macOS (Apple Silicon) et Windows.
 
 Kairos est une application de bureau **entièrement hors ligne** : elle ne se connecte jamais à internet, ne crée aucun compte et ne se met pas à jour toute seule. Les données restent sur le poste où elle est installée.
 
@@ -12,15 +12,12 @@ Téléchargez **uniquement** les installateurs publiés dans les *Releases* du d
 
 | Système | Fichier à télécharger | Exemple de nom |
 |---|---|---|
-| macOS Apple Silicon (M1, M2…) | `.dmg` `aarch64` | `Kairos_1.1.0_aarch64.dmg` |
-| Windows 10 / 11 (sans droits administrateur) | `.exe` | `Kairos_1.1.0_x64-setup.exe` |
-| Windows 10 / 11 (installation pour tous les utilisateurs) | `.msi` | `Kairos_1.1.0_x64_fr-FR.msi` |
-| Linux (toutes distributions) | `.AppImage` | `Kairos_1.1.0_amd64.AppImage` |
-| Linux Debian / Ubuntu | `.deb` | `Kairos_1.1.0_amd64.deb` |
+| macOS Apple Silicon (M1, M2…) | `.dmg` `aarch64` | `Kairos_1.5.0_aarch64.dmg` |
+| Windows 10 / 11 (sans droits administrateur) | `.exe` | `Kairos_1.5.0_x64-setup.exe` |
 
-Les Mac à processeur Intel ne sont plus pris en charge depuis la 1.3.0. Pour vérifier votre Mac : menu  › *À propos de ce Mac* › ligne *Puce* (Apple M…).
+Les Mac à processeur Intel ne sont plus pris en charge depuis la 1.3.0, Linux et l'installateur Windows `.msi` depuis la 1.5.0. Pour vérifier votre Mac : menu  › *À propos de ce Mac* › ligne *Puce* (Apple M…).
 
-Configuration minimale : écran de **1366 × 768** ou plus ; macOS récent, Windows 10 ou 11, Linux de type Ubuntu 22.04 / Debian 12 / Fedora 39 ou plus récent.
+Configuration minimale : écran de **1366 × 768** ou plus ; macOS récent, Windows 10 ou 11.
 
 ---
 
@@ -61,10 +58,7 @@ puis relancez Kairos depuis le dossier *Applications*.
 
 ## Windows
 
-Deux installateurs sont proposés :
-
-- **`.exe` (recommandé)** : installation pour l'utilisateur courant, **sans droits administrateur** ;
-- **`.msi`** : installation pour tous les utilisateurs du poste (droits administrateur requis), utile pour un déploiement par un service informatique.
+L'installateur `.exe` installe Kairos pour l'utilisateur courant, **sans droits administrateur**.
 
 ### Installation et filtre SmartScreen
 
@@ -84,43 +78,6 @@ Kairos utilise le composant **Microsoft Edge WebView2**, présent d'office sur W
 
 ---
 
-## Linux
-
-### AppImage (toutes distributions)
-
-1. Rendez le fichier exécutable :
-
-   ```sh
-   chmod +x "Kairos_1.1.0_amd64.AppImage"
-   ```
-
-   (ou, dans le gestionnaire de fichiers : clic droit › *Propriétés* › *Permissions* › *Autoriser l'exécution*).
-2. Lancez-le par un double-clic ou depuis un terminal :
-
-   ```sh
-   ./"Kairos_1.1.0_amd64.AppImage"
-   ```
-
-Sur Ubuntu 22.04 et suivants, si l'AppImage ne démarre pas en signalant `libfuse.so.2`, installez la bibliothèque FUSE 2 : `sudo apt install libfuse2` (Ubuntu 24.04 : `sudo apt install libfuse2t64`).
-
-### Paquet .deb (Debian, Ubuntu et dérivées)
-
-```sh
-sudo apt install "./Kairos_1.1.0_amd64.deb"
-```
-
-`apt` installe aussi les dépendances (WebKitGTK 4.1). L'application apparaît ensuite dans le menu des applications (catégorie *Bureautique*).
-
-Fedora et autres distributions sans `.deb` : utilisez l'AppImage (WebKitGTK 4.1 doit être installé : `sudo dnf install webkit2gtk4.1`).
-
-### Désinstallation
-
-- AppImage : supprimez le fichier `.AppImage`.
-- Paquet `.deb` : `sudo apt remove kairos`.
-- Dans les deux cas, les données ne sont **pas** supprimées : pour les effacer, supprimez `~/.local/share/fr.tc-lamorlaye.planning`.
-
----
-
 ## Emplacement des données
 
 Toutes les données (référentiels, planning, sauvegardes) sont dans le dossier de données de l'application. L'écran **À propos** de l'application affiche ces chemins exacts.
@@ -129,14 +86,13 @@ Toutes les données (référentiels, planning, sauvegardes) sont dans le dossier
 |---|---|
 | macOS | `~/Library/Application Support/fr.tc-lamorlaye.planning/` |
 | Windows | `%APPDATA%\fr.tc-lamorlaye.planning\` (soit `C:\Users\<nom>\AppData\Roaming\fr.tc-lamorlaye.planning\`) |
-| Linux | `~/.local/share/fr.tc-lamorlaye.planning/` (ou `$XDG_DATA_HOME/fr.tc-lamorlaye.planning/`) |
 
 Ce dossier contient :
 
 - `planning.db` : la base de données (SQLite) ;
 - `sauvegardes/` : une copie automatique à **chaque fermeture** de l'application, les 30 dernières étant conservées (`planning-AAAA-MM-JJ_HH-MM-SS_fermeture.db`), ainsi que les copies faites à la demande depuis *Réglages* (`…_manuelle.db`) et avant chaque restauration (`…_avant-restauration.db`).
 
-Les données d'élèves (dont des mineurs) sont des données personnelles : activez le chiffrement du disque du poste (**FileVault** sur macOS, **BitLocker** sur Windows, **LUKS** sur Linux) et préférez les sauvegardes exportées **chiffrées par mot de passe** (écran *Réglages*).
+Les données d'élèves (dont des mineurs) sont des données personnelles : activez le chiffrement du disque du poste (**FileVault** sur macOS, **BitLocker** sur Windows) et préférez les sauvegardes exportées **chiffrées par mot de passe** (écran *Réglages*).
 
 ## Mise à jour vers une nouvelle version
 

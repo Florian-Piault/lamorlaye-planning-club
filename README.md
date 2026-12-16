@@ -2,7 +2,7 @@
 
 Application de bureau pour construire et tenir à jour le **planning des cours collectifs** d'un club de tennis : groupes d'élèves, répartition entre les moniteurs selon leurs disponibilités, affectation aux courts, semaines réelles avec leurs exceptions, et diffusion en PDF.
 
-- **macOS, Windows et Linux**, un seul poste, un seul utilisateur, en français.
+- **macOS (Apple Silicon) et Windows**, un seul poste, un seul utilisateur, en français.
 - **100 % hors ligne** : aucune connexion réseau, aucun compte, aucune télémétrie ; les données restent dans une base SQLite locale, sauvegardée automatiquement.
 - Groupes **proposés** à partir des élèves (niveau, âge, durée payée, disponibilités), puis cours **proposés** pour chaque groupe : rien n'est créé sans validation.
 - Grille **jours × courts** avec glisser-déposer (souris et clavier), avertissements de conflits non bloquants, semaine type et semaines datées, stages pendant les vacances.
@@ -21,7 +21,6 @@ Dernière version : **[Kairos 1.4.0](https://github.com/Florian-Piault/lamorlaye
 | --- | --- | --- |
 | macOS — Apple Silicon (M1 et suivants) | [Kairos_1.4.0_aarch64.dmg](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.4.0/Kairos_1.4.0_aarch64.dmg) | Menu Apple › À propos de ce Mac : puce « Apple M… » |
 | Windows 10 / 11 | [Kairos_1.4.0_x64-setup.exe](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.4.0/Kairos_1.4.0_x64-setup.exe) | Recommandé : installation sans droits administrateur |
-| Windows 10 / 11 (parc géré) | [Kairos_1.4.0_x64_fr-FR.msi](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.4.0/Kairos_1.4.0_x64_fr-FR.msi) | Installation pour tous les utilisateurs, droits administrateur |
 <!-- telechargement:fin -->
 
 Les installateurs ne sont pas signés : au premier lancement, macOS (Gatekeeper) ou Windows (SmartScreen) affichent une alerte. Suivez la [notice d'installation](docs/INSTALLATION.md) pour autoriser l'application et connaître l'emplacement des données.

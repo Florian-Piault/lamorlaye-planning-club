@@ -96,12 +96,8 @@ jobs:
           - name: Windows
             platform: windows-latest
             target: ""
-            # .msi (par machine, droits administrateur) et .exe NSIS (sans droits administrateur, §11.1).
-            args: --bundles msi,nsis
-          - name: Linux
-            platform: ubuntu-22.04
-            target: ""
-            args: --bundles appimage,deb
+            # .exe NSIS (sans droits administrateur, §11.1).
+            args: --bundles nsis
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
@@ -112,12 +108,6 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-
-      - name: Dépendances système Tauri
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
 
       - uses: dtolnay/rust-toolchain@stable
         with:

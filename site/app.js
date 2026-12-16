@@ -1,8 +1,8 @@
 // Page de téléchargement : bouton principal, tableau des versions et notes de version,
 // à partir de releases.json (releases GitHub publiées, notes en HTML) posé au déploiement.
 
-const SYSTEMS = ["macos", "windows", "linux"];
-const SYSTEM_NAMES = { macos: "macOS", windows: "Windows", linux: "Linux" };
+const SYSTEMS = ["macos", "windows"];
+const SYSTEM_NAMES = { macos: "macOS", windows: "Windows" };
 
 // Nom de fichier de Tauri → système, libellé court, ordre dans la cellule.
 // Le premier fichier de chaque système est celui du bouton principal.
@@ -10,9 +10,6 @@ const KINDS = [
   { test: /_aarch64\.dmg$/, system: "macos", label: "Apple Silicon" },
   { test: /_x64\.dmg$/, system: "macos", label: "Intel" },
   { test: /-setup\.exe$/, system: "windows", label: "Installateur" },
-  { test: /\.msi$/, system: "windows", label: "MSI (parc géré)" },
-  { test: /\.AppImage$/, system: "linux", label: "AppImage" },
-  { test: /\.deb$/, system: "linux", label: ".deb" },
 ];
 
 function el(tag, attrs = {}, ...children) {
@@ -40,7 +37,7 @@ function version(release) {
 
 // Fichiers d'une release rangés par système, dans l'ordre de KINDS.
 function filesBySystem(release) {
-  const files = { macos: [], windows: [], linux: [] };
+  const files = { macos: [], windows: [] };
   for (const kind of KINDS) {
     for (const asset of release.assets) {
       if (kind.test.test(asset.name)) files[kind.system].push({ ...kind, asset });
@@ -55,7 +52,6 @@ function detectSystem() {
   if (/iphone|ipad|android/.test(agent)) return null;
   if (platform.includes("mac") || agent.includes("mac os")) return "macos";
   if (platform.includes("win") || agent.includes("windows")) return "windows";
-  if (platform.includes("linux") || agent.includes("linux")) return "linux";
   return null;
 }
 
