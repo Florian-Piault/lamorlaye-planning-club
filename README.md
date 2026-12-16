@@ -15,12 +15,12 @@ Spécifications : [`docs/SPECS.md`](docs/SPECS.md) · découpage en lots : [`.pl
 Page de téléchargement pour le club : **<https://florian-piault.github.io/lamorlaye-planning-club/>** (dernière version selon le système, toutes les versions et leurs nouveautés).
 
 <!-- telechargement:debut — liens mis à jour par le job `readme` de release.yml -->
-Dernière version : **[Kairos 1.4.0](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/tag/v1.4.0)** · [toutes les versions](https://github.com/Florian-Piault/lamorlaye-planning-club/releases)
+Dernière version : **[Kairos 1.5.0](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/tag/v1.5.0)** · [toutes les versions](https://github.com/Florian-Piault/lamorlaye-planning-club/releases)
 
 | Système | Installateur | Remarque |
 | --- | --- | --- |
-| macOS — Apple Silicon (M1 et suivants) | [Kairos_1.4.0_aarch64.dmg](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.4.0/Kairos_1.4.0_aarch64.dmg) | Menu Apple › À propos de ce Mac : puce « Apple M… » |
-| Windows 10 / 11 | [Kairos_1.4.0_x64-setup.exe](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.4.0/Kairos_1.4.0_x64-setup.exe) | Recommandé : installation sans droits administrateur |
+| macOS — Apple Silicon (M1 et suivants) | [Kairos_1.5.0_aarch64.dmg](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.5.0/Kairos_1.5.0_aarch64.dmg) | Menu Apple › À propos de ce Mac : puce « Apple M… » |
+| Windows 10 / 11 | [Kairos_1.5.0_x64-setup.exe](https://github.com/Florian-Piault/lamorlaye-planning-club/releases/download/v1.5.0/Kairos_1.5.0_x64-setup.exe) | Recommandé : installation sans droits administrateur |
 <!-- telechargement:fin -->
 
 Les installateurs ne sont pas signés : au premier lancement, macOS (Gatekeeper) ou Windows (SmartScreen) affichent une alerte. Suivez la [notice d'installation](docs/INSTALLATION.md) pour autoriser l'application et connaître l'emplacement des données.
