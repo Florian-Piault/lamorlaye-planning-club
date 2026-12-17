@@ -1,49 +1,88 @@
 name: Release
 
-# Publication d'une version : pousser un tag `vX.Y.Z` (identique à la version
-# de package.json, tauri.conf.json et Cargo.toml) crée une release GitHub en
-# brouillon, avec les installateurs des trois OS. Le brouillon est relu, puis
-# publié à la main depuis GitHub (binaires non signés : voir docs/INSTALLATION.md).
+# Publication d'une version : fusionner sur `main` un commit qui monte la version
+# (package.json, tauri.conf.json et Cargo.toml) et ajoute sa section au CHANGELOG.
+# Si la release `v` + version n'est pas encore publiée, le workflow vérifie le code,
+# construit les installateurs (macOS Apple Silicon `.dmg`, Windows `.exe`), publie
+# la release (tag posé sur ce commit), fait pointer les liens du README vers elle,
+# puis redéploie la page de téléchargement. Une fusion sans changement de version
+# s'arrête au premier job.
 #
-# Lancement manuel (Actions > Release > Run workflow) : depuis `main`, choisir
-# l'OS à construire. Le tag est `v` + la version de package.json ; GitHub le crée
-# sur ce commit à la publication du brouillon. Les installateurs sont joints à la
-# release en brouillon de ce tag (créée si elle n'existe pas encore), sans
-# reconstruire les autres OS. Le push d'un tag construit toujours les trois OS.
+# Après l'échec d'un build : relancer les jobs en échec (`gh run rerun <run> --failed`),
+# la suite (publication, README, site) repart d'elle-même. Si GitHub ne fournit pas de
+# machine macOS, joindre au brouillon un `.dmg` construit sur un Mac, puis lancer le
+# workflow à la main depuis `main` (Actions > Release > Run workflow) : un brouillon qui
+# a déjà ses deux installateurs est publié sans rien reconstruire. Sinon, le brouillon
+# d'une tentative échouée est remplacé.
 #
-# Publication du brouillon : le job `readme` fait pointer les liens de
-# téléchargement du README (entre les balises `telechargement`) vers la
-# nouvelle version, puis pousse ce commit sur la branche par défaut.
+# Binaires non signés : voir docs/INSTALLATION.md.
 on:
   push:
-    tags: ["v*"]
-  release:
-    types: [published]
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      os:
-        description: OS à construire
-        type: choice
-        options: [tous, macos, windows]
-        default: tous
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 permissions:
   contents: write
 
 jobs:
-  # Le tag correspond à la version de l'application, et le code est vérifié.
-  verify:
-    name: Vérification de la version
-    if: github.event_name != 'release'
+  # Version de package.json et release déjà publiée ou non.
+  version:
+    name: Version à publier
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-22.04
     permissions:
       contents: read
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
+      publish: ${{ steps.tag.outputs.publish }}
+      build: ${{ steps.tag.outputs.build }}
+      draft_id: ${{ steps.tag.outputs.draft_id }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(jq -r .version package.json)"
+          tag="v${version}"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          releases="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            | jq -s --arg tag "${tag}" '[.[][] | select(.tag_name == $tag)]')"
+          if [ "$(jq '[.[] | select(.draft | not)] | length' <<< "${releases}")" != "0" ]; then
+            echo "::notice::${tag} est déjà publiée : rien à faire."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! grep -q "## \[${version}\]" docs/CHANGELOG.md; then
+            echo "::error::docs/CHANGELOG.md ne contient pas de section [${version}]."
+            exit 1
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          # Brouillon qui a déjà ses deux installateurs (dont un .dmg joint à la main).
+          ready="$(jq -r --arg v "${version}" '[.[] | select(
+              ([.assets[].name] | index("Kairos_\($v)_aarch64.dmg"))
+              and ([.assets[].name] | index("Kairos_\($v)_x64-setup.exe")))][0].id // empty' <<< "${releases}")"
+          if [ -n "${ready}" ]; then
+            echo "::notice::Le brouillon ${tag} a ses deux installateurs : publication sans build."
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "draft_id=${ready}" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Le code est vérifié avant de construire.
+  verify:
+    name: Vérification du code
+    needs: version
+    if: needs.version.outputs.build == 'true'
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
 
@@ -54,28 +93,6 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      - name: Tag et version de l'application
-        id: tag
-        run: |
-          version="$(node -p "require('./package.json').version")"
-          tag="v${version}"
-          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            if [ "${GITHUB_REF_NAME}" != "${tag}" ]; then
-              echo "::error::Le tag ${GITHUB_REF_NAME} ne correspond pas à la version ${version} de package.json."
-              exit 1
-            fi
-          # Lancement depuis une branche : un tag déjà posé doit désigner ce commit.
-          elif git fetch --quiet --depth=1 origin "refs/tags/${tag}:refs/tags/${tag}" 2>/dev/null \
-            && [ "$(git rev-parse "${tag}^{commit}")" != "${GITHUB_SHA}" ]; then
-            echo "::error::Le tag ${tag} existe déjà sur un autre commit que ${GITHUB_REF_NAME} : relancer depuis ce tag, ou monter la version."
-            exit 1
-          fi
-          if ! grep -q "## \[${version}\]" docs/CHANGELOG.md; then
-            echo "::error::docs/CHANGELOG.md ne contient pas de section [${version}]."
-            exit 1
-          fi
-          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
-
       - run: pnpm install --frozen-lockfile
 
       - name: Biome, TypeScript et Vitest (dont l'alignement des versions)
@@ -84,32 +101,10 @@ jobs:
           pnpm typecheck
           pnpm test
 
-  # Cibles de build : les trois OS, ou celui choisi lors d'un lancement manuel.
-  targets:
-    name: Cibles de build
-    if: github.event_name != 'release'
-    runs-on: ubuntu-22.04
-    permissions: {}
-    outputs:
-      matrix: ${{ steps.matrix.outputs.matrix }}
-    steps:
-      - id: matrix
-        env:
-          OS: ${{ inputs.os || 'tous' }}
-        # Windows : .exe NSIS (sans droits administrateur, §11.1). Ni Linux ni .msi depuis la 1.5.0.
-        run: |
-          all='[
-            {"os": "macos", "name": "macOS Apple Silicon", "platform": "macos-latest",
-             "target": "aarch64-apple-darwin", "args": "--target aarch64-apple-darwin --bundles dmg"},
-            {"os": "windows", "name": "Windows", "platform": "windows-latest",
-             "target": "", "args": "--bundles nsis"}
-          ]'
-          echo "matrix=$(jq -c --arg os "$OS" '{include: [.[] | select($os == "tous" or .os == $os)]}' <<< "$all")" >> "$GITHUB_OUTPUT"
-
   # Release en brouillon, créée une seule fois avant les builds parallèles.
   create-release:
     name: Release en brouillon
-    needs: verify
+    needs: [version, verify]
     runs-on: ubuntu-22.04
     outputs:
       release_id: ${{ steps.release.outputs.result }}
@@ -121,24 +116,16 @@ jobs:
         with:
           script: |
             const fs = require("node:fs");
-            const tag = "${{ needs.verify.outputs.tag }}";
+            const tag = "${{ needs.version.outputs.tag }}";
             const version = tag.replace(/^v/, "");
-            // Relance manuelle : les installateurs rejoignent le brouillon existant.
+            const repo = { owner: context.repo.owner, repo: context.repo.repo };
+            // Brouillon d'une tentative échouée : remplacé.
             // (getReleaseByTag ne voit pas les brouillons.)
-            if (context.eventName === "workflow_dispatch") {
-              const releases = await github.paginate(github.rest.repos.listReleases, {
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-              });
-              const existing = releases.find((r) => r.tag_name === tag);
-              if (existing) {
-                if (!existing.draft) {
-                  throw new Error(`La release ${tag} est déjà publiée : la repasser en brouillon avant de la compléter.`);
-                }
-                return existing.id;
-              }
+            const releases = await github.paginate(github.rest.repos.listReleases, repo);
+            for (const old of releases.filter((r) => r.tag_name === tag && r.draft)) {
+              await github.rest.repos.deleteRelease({ ...repo, release_id: old.id });
             }
-            // Notes de version : section du CHANGELOG correspondant au tag.
+            // Notes de version : section du CHANGELOG correspondant à la version.
             const changelog = fs.readFileSync("docs/CHANGELOG.md", "utf8");
             const start = changelog.indexOf(`## [${version}]`);
             const next = changelog.indexOf("\n## [", start + 1);
@@ -154,8 +141,7 @@ jobs:
               "- Windows 10/11 : `.exe` (installation sans droits administrateur)",
             ].join("\n");
             const { data } = await github.rest.repos.createRelease({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
+              ...repo,
               tag_name: tag,
               target_commitish: context.sha,
               name: `Kairos ${version}`,
@@ -165,13 +151,23 @@ jobs:
             });
             return data.id;
 
-  # Installateurs des OS ciblés, joints à la release en brouillon.
-  publish:
+  # Installateurs joints à la release en brouillon.
+  build:
     name: Installateurs ${{ matrix.name }}
-    needs: [verify, targets, create-release]
+    needs: [version, create-release]
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.targets.outputs.matrix) }}
+      matrix:
+        include:
+          - name: macOS Apple Silicon
+            platform: macos-latest
+            target: aarch64-apple-darwin
+            args: --target aarch64-apple-darwin --bundles dmg
+          - name: Windows
+            platform: windows-latest
+            target: ""
+            # .exe NSIS, installation sans droits administrateur (§11.1).
+            args: --bundles nsis
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
@@ -199,34 +195,53 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           releaseId: ${{ needs.create-release.outputs.release_id }}
-          tagName: ${{ needs.verify.outputs.tag }}
+          tagName: ${{ needs.version.outputs.tag }}
           releaseDraft: true
           prerelease: false
           # Pas de mise à jour automatique (§12.2) : aucun fichier latest.json.
           includeUpdaterJson: false
           args: ${{ matrix.args }}
 
-  # Release publiée à la main : liens de téléchargement du README mis à jour.
+  # Tous les installateurs sont là : la release est publiée et le tag posé.
+  publish:
+    name: Publication de la release
+    needs: [version, create-release, build]
+    # Sans build (brouillon complet), create-release et build sont sautés.
+    if: >-
+      !cancelled() && needs.version.outputs.publish == 'true'
+      && (needs.build.result == 'success'
+          || (needs.version.outputs.build == 'false' && needs.build.result == 'skipped'))
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.repos.updateRelease({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              release_id: ${{ needs.create-release.outputs.release_id || needs.version.outputs.draft_id }},
+              draft: false,
+              make_latest: "true",
+            });
+
+  # Liens de téléchargement du README vers la nouvelle version, poussés sur main.
+  # (Un push avec le jeton du workflow ne relance aucun workflow.)
   readme:
     name: Liens de téléchargement du README
-    if: github.event_name == 'release'
+    needs: [version, publish]
+    # Les jobs sautés plus haut (publication sans build) ne doivent pas l'arrêter.
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.repository.default_branch }}
+          ref: main
 
       - name: Version des liens
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ needs.version.outputs.tag }}
         run: |
-          # Publier une version plus ancienne (correctif) ne fait pas reculer le README.
-          latest="$(gh release view --json tagName --jq .tagName)"
-          if [ "${latest}" != "${TAG}" ]; then
-            echo "::notice::${TAG} n'est pas la dernière version (${latest}) : README inchangé."
-            exit 0
-          fi
           version="${TAG#v}"
           if ! grep -q '<!-- telechargement:debut' README.md || ! grep -q '<!-- telechargement:fin' README.md; then
             echo "::error::Balises telechargement:debut / telechargement:fin absentes du README."
@@ -253,3 +268,14 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "docs: liens de téléchargement du README vers ${TAG}"
           git push
+
+  # Page de téléchargement reconstruite avec la nouvelle release.
+  site:
+    name: Site de téléchargement
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/site.yml
