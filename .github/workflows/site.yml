@@ -2,16 +2,18 @@ name: Site de téléchargement
 
 # Page GitHub Pages pour télécharger Kairos sans passer par GitHub :
 # présentation, bouton vers la dernière version, tableau de toutes les versions
-# et leurs notes. Reconstruite à chaque release publiée, modifiée ou supprimée,
-# et à chaque changement de site/ sur main.
+# et leurs notes. Toujours déployée depuis main (seule branche admise par
+# l'environnement github-pages) : appelée par release.yml après la publication
+# d'une version, et à chaque changement de site/ fusionné sur main. Après une
+# release modifiée ou supprimée à la main : Actions > Site de téléchargement >
+# Run workflow, depuis main.
 #
 # Prérequis (une fois) : Settings > Pages > Build and deployment > Source : GitHub Actions.
 on:
-  release:
-    types: [published, edited, deleted]
   push:
     branches: [main]
     paths: ["site/**", "public/favicon.svg", "scripts/build-site.sh", ".github/workflows/site.yml"]
+  workflow_call:
   workflow_dispatch:
 
 concurrency:

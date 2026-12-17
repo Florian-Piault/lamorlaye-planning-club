@@ -4,7 +4,7 @@
 
 ## Mode opératoire
 
-- Utiliser les artefacts du workflow (CI ou release en brouillon), jamais un build local.
+- Utiliser les artefacts du workflow CI (Actions › CI › Run workflow), jamais un build local : la release est publiée dès la fusion de la version sur `main`.
 - Partir d'un poste **sans** dossier de données (voir `docs/INSTALLATION.md`), puis refaire les points marqués ⟳ après une mise à jour par-dessus la version précédente.
 - Couper le réseau (Wi-Fi désactivé) pendant toute la recette, sauf l'installation de WebView2 sur un Windows qui en serait dépourvu.
 - Jeu de données : saisir le club de démonstration ci-dessous, ou restaurer la sauvegarde de recette de la version précédente.
