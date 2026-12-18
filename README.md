@@ -92,5 +92,5 @@ Les choix techniques sont décrits au §12 de `docs/SPECS.md`. La correspondance
 
 1. Mettre à jour la version dans `package.json`, `src-tauri/Cargo.toml` et `src-tauri/tauri.conf.json` (un test Vitest vérifie qu'elles sont identiques), ainsi que `docs/CHANGELOG.md`, et le calendrier scolaire embarqué (`src/data/school-calendar.json`) si nécessaire.
 2. Dérouler la [recette manuelle](docs/RECETTE.md) sur les installateurs produits par la CI.
-3. Pousser un tag `vX.Y.Z` : le workflow `release.yml` vérifie la version, construit les installateurs des trois OS et les joint à une **release GitHub en brouillon**, à relire puis publier à la main.
+3. Pousser un tag `vX.Y.Z` : le workflow `release.yml` vérifie la version, construit les installateurs des deux OS (macOS, Windows) et les joint à une **release GitHub en brouillon**, à relire puis publier à la main.
 4. À la publication de la release, le job `readme` du même workflow fait pointer les liens de la section [Téléchargement](#téléchargement) vers la nouvelle version et pousse ce commit sur `main` (penser à `git pull` ensuite). Il ne fait rien si la version publiée n'est pas la plus récente, et échoue si un installateur cité manque à la release. Le workflow `site.yml` reconstruit en même temps la page de téléchargement (`site/`, construite par `scripts/build-site.sh`).
