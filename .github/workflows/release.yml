@@ -2,14 +2,14 @@ name: Release
 
 # Publication d'une version : pousser un tag `vX.Y.Z` (identique à la version
 # de package.json, tauri.conf.json et Cargo.toml) crée une release GitHub en
-# brouillon, avec les installateurs des trois OS. Le brouillon est relu, puis
+# brouillon, avec les installateurs des deux OS (macOS, Windows). Le brouillon est relu, puis
 # publié à la main depuis GitHub (binaires non signés : voir docs/INSTALLATION.md).
 #
 # Lancement manuel (Actions > Release > Run workflow) : depuis `main`, choisir
 # l'OS à construire. Le tag est `v` + la version de package.json ; GitHub le crée
 # sur ce commit à la publication du brouillon. Les installateurs sont joints à la
 # release en brouillon de ce tag (créée si elle n'existe pas encore), sans
-# reconstruire les autres OS. Le push d'un tag construit toujours les trois OS.
+# reconstruire les autres OS. Le push d'un tag construit toujours les deux OS.
 #
 # Publication du brouillon : le job `readme` fait pointer les liens de
 # téléchargement du README (entre les balises `telechargement`) vers la
@@ -84,7 +84,7 @@ jobs:
           pnpm typecheck
           pnpm test
 
-  # Cibles de build : les trois OS, ou celui choisi lors d'un lancement manuel.
+  # Cibles de build : les deux OS, ou celui choisi lors d'un lancement manuel.
   targets:
     name: Cibles de build
     if: github.event_name != 'release'

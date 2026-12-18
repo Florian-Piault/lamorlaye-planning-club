@@ -67,7 +67,7 @@ Club de démonstration minimal : saison 2026-2027 (lundi → samedi, 8h–22h), 
 | 4.2 | Formats A4 et A3 paysage ; semaine type et semaine datée (séances annulées, remplacements, bandes « Fermé »). | | |
 | 4.3 | Enregistrement par le dialogue natif puis **ouverture dans le lecteur PDF du système** (Aperçu, Edge / Acrobat, Evince / Okular) et impression. | | |
 | 4.4 | PDF par moniteur (un fichier et tous en lot) et feuilles d'appel (tous les groupes). | | |
-| 4.5 | Le même PDF généré sur les trois OS est identique (comparer visuellement, ou la taille et le nombre de pages) ; impression **noir et blanc** : initiales lisibles. | | |
+| 4.5 | Le même PDF généré sur les deux OS (macOS, Windows) est identique (comparer visuellement, ou la taille et le nombre de pages) ; impression **noir et blanc** : initiales lisibles. | | |
 
 ## 5. Dialogues de fichiers, import et exports
 

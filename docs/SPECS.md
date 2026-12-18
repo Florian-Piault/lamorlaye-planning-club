@@ -476,7 +476,7 @@ Développement : un développeur assisté par Claude Code, principalement en Typ
 | Règles métier | TypeScript pur (`src/domain/`) | Conflits, récurrences et exceptions, fermetures, calcul des heures : sans dépendance à React ni à Tauri, testables isolément. |
 | Dates | **date-fns** (+ `@date-fns/tz`) | Fuseau Europe/Paris, semaines ISO, changements d'heure. |
 | Formulaires / validation | **React Hook Form** + **Zod** | Schémas partagés entre formulaires, import et base. |
-| PDF | **@react-pdf/renderer** | Rendu identique sur les trois OS, A4 ou A3 paysage, polices embarquées ; enregistrement via `tauri-plugin-dialog` et `tauri-plugin-fs`, ouverture dans le lecteur PDF du système pour imprimer. |
+| PDF | **@react-pdf/renderer** | Rendu identique sur les deux OS (macOS, Windows), A4 ou A3 paysage, polices embarquées ; enregistrement via `tauri-plugin-dialog` et `tauri-plugin-fs`, ouverture dans le lecteur PDF du système pour imprimer. |
 | Excel / CSV | **SheetJS CE** (installé depuis `cdn.sheetjs.com`, pas npm) + **PapaParse** | Lecture .xlsx/.xls/.ods et CSV (détection du séparateur et de l'encodage) ; exports. |
 | Tests | **Vitest** (domaine, composants avec Testing Library) + **Playwright** | Tests de bout en bout sur le front servi par Vite, la base étant remplacée par **sql.js** (SQLite en mémoire). Les tests de bout en bout dans Tauri même ne sont pas disponibles sur macOS. |
 | Outillage | **pnpm**, **Biome** (vérification et formatage) | Un seul projet, pas de monorepo. |

@@ -78,7 +78,7 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
-  # Installateurs pour les trois OS.
+  # Installateurs pour les deux OS (macOS, Windows).
   build:
     name: Build ${{ matrix.name }}
     needs: check
